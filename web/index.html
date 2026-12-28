@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight board</title>
+<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="custom.css">
+</head>
+<body>
+<p id="alarm" role="alert" hidden><b></b><span></span></p>
+<main id="board"></main>
+<main id="logbook" hidden></main>
+<a id="paintlink" href="admin" aria-label="Open the admin page"><img id="painted" alt="The flight board" hidden></a><div id="beam" hidden></div><div id="lamps"></div><div id="moving" hidden></div><p id="pairing" hidden></p>
+<footer>
+  <dl>
+    <div><dt id="date"></dt><dd id="clock"></dd></div>
+    <div><dt>Tracking now</dt><dd id="tracking"></dd></div>
+    <div><dt>New types today</dt><dd id="new-types"></dd></div>
+  </dl>
+  <p><svg id="radio" viewBox="0 0 120 100" role="img" aria-label="Received by radio" hidden><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"><path d="M60 34 39 96M60 34l21 62M47 72h26M77 17a25 25 0 0 1 0 34M43 17a25 25 0 0 0 0 34M92 4a45 45 0 0 1 0 60M28 4a45 45 0 0 0 0 60"/></g><circle cx="60" cy="34" r="9" fill="currentColor"/></svg><span id="more"></span><span id="source"></span><a href="admin">Admin</a></p>
+  <small id="version"></small>
+  <div id="codes" hidden>
+    <figure><figcaption><b>Admin</b>Home Wi-Fi</figcaption><img id="qr-admin" alt="QR code for the admin page"></figure>
+    <figure><figcaption><b>Live view</b>Home Wi-Fi</figcaption><img id="qr-live" alt="QR code for the live board"></figure>
+  </div>
+</footer>
+<template id="row">
+  <article>
+    <figure><img class="bars" alt="" hidden><div class="art"></div><figcaption><span class="name"></span><span class="pill" hidden>New</span></figcaption></figure>
+    <dl>
+      <div><dt>Distance</dt><dd class="away"></dd><dd class="unit2"></dd></div>
+      <div><dt>Altitude</dt><dd class="alt"></dd><dd class="trend"></dd></div>
+      <div><dt>Direction</dt><dd class="dir"></dd><dd class="deg"></dd></div>
+      <div><dt class="kind"></dt><dd class="spd"></dd><dd class="unit">knots</dd></div>
+    </dl>
+    <section>
+      <h2></h2><p class="airline"><span class="pill" hidden></span><span class="pill homebound" hidden>Homebound</span><span class="who"></span></p>
+      <div class="route"></div>
+    </section>
+  </article>
+</template>
+<template id="poster">
+  <article class="poster">
+    <div class="scene"><img class="still" alt=""></div>
+    <div class="ends"><div><i></i><b></b><span></span></div><div><i></i><b></b><span></span></div></div>
+    <div class="tiles"><div><b></b><u></u><i></i></div><div><b></b><u></u><i></i></div><div><b></b><u></u><i></i></div><div><b></b><u></u><i></i></div></div>
+    <div class="details"></div>
+    <p class="fine"><span></span><img class="bars" alt="" hidden></p>
+  </article>
+</template>
+<script src="board.js"></script>
+</body>
+</html>

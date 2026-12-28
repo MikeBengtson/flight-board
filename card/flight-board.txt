@@ -1,0 +1,53 @@
+# FLIGHT BOARD SETTINGS
+#
+# Open this file on any computer to change it. It is on the small drive
+# that appears when you plug in the SD card. Save, eject the card, put it
+# back in the Pi and turn the Pi on.
+#
+# Everything can stay blank. Your location and time zone can come from your
+# phone after the first start, and a network cable needs no settings.
+#
+# Your location: right-click your house in an online map and copy the two
+# numbers. In the United States, longitude starts with a minus sign.
+# Example:   latitude = 33.6407    longitude = -84.4277
+
+latitude =
+longitude =
+
+# Your time zone, such as America/New_York, America/Chicago, America/Denver
+# or America/Los_Angeles. Leave it blank to use the Pi's own setting.
+timezone =
+
+# Your home airport first, then others nearby. Their codes stand out on the
+# board. Example:   airports = ATL, PDK
+airports =
+
+# Do you already have a receiver, such as PiAware, ADSB.im or tar1090? Put its
+# address here, and this Pi needs no radio. Example: receiver = 192.168.1.50
+# Write "here" if it runs on this same Pi. Blank uses a radio in this Pi.
+receiver =
+
+# How many miles away still counts as overhead. The board lists everything it
+# hears, however far away, unless you choose "Only overhead" on the admin page.
+radius_miles = 12
+
+# How many flights to show at once, 1 to 16.
+rows = 4
+
+# Show the board to phones and computers on your home network, at the
+# Pi's name followed by :8090, such as http://flightpi.local:8090
+# It is never open to the internet. Choose on or off.
+web_page = on
+
+# Wi-Fi, only for a Pi that has it and no network cable. The password is
+# removed from this file once the Pi has joined. Country is two letters.
+wifi_name =
+wifi_password =
+wifi_country = US
+
+# The Pi's name on your network. Blank keeps the name you chose in
+# Raspberry Pi Imager, or uses flightpi. Read at the first start only.
+board_name =
+
+# Let the board install its own new versions, within about 15 minutes. Choose on or off.
+auto_update = on

@@ -1,0 +1,4 @@
+#cloud-config
+# Read by Raspberry Pi OS the first time it starts. It hands over to the flight board's setup.
+bootcmd:
+  - [ sh, /boot/firmware/flight-board/card/start-setup.sh ]

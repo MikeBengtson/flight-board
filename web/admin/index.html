@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flight board admin</title>
+<style>
+:root { --paper: #f4e7c8; --card: #fffaf0; --ink: #2c2024; --soft: #6a5650; --red: #a83a32; --orange: #d9622b; --gold: #f0a848; --teal: #1f6f78; --line: #dcc9a2; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.4 "Avenir Next", Futura, system-ui, sans-serif; padding-bottom: 150px; }
+header, main { max-width: 560px; margin: auto; padding: 0 16px; }
+header { background: linear-gradient(var(--red) 0 6px, var(--orange) 6px 12px, var(--gold) 12px 18px, transparent 18px); padding-top: 32px; }
+h1 { font: 800 28px Futura, "Avenir Next", system-ui, sans-serif; margin: 0; }
+header p { margin: 2px 0 0; color: var(--soft); }
+h2 { font-size: 18px; margin: 26px 0 8px; }
+.box { background: var(--card); border-radius: 14px; padding: 4px 16px; }
+.pad { padding: 14px 16px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 46px; padding: 6px 0; border-top: 1px solid var(--line); }
+.row:first-child { border: 0; }
+.row b { text-align: right; font-variant-numeric: tabular-nums; }
+small { display: block; color: var(--soft); font-size: 14px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: var(--card); border-radius: 14px; padding: 12px 16px; }
+.tile b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tile b i { font-style: normal; font-size: 16px; margin-left: 4px; }
+.state { border-radius: 14px; padding: 14px 16px; margin-top: 16px; background: var(--teal); color: #fff; }
+.state.bad { background: var(--red); }
+.state b { font-size: 20px; }
+.state ul { margin: 6px 0 0; padding-left: 20px; }
+button, input, select { font: inherit; color: inherit; }
+button { min-height: 50px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); width: 100%; margin-top: 10px; cursor: pointer; }
+a.button { display: grid; place-content: center; min-height: 50px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: inherit; text-decoration: none; margin-top: 10px; }
+.codes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: center; }
+.codes a { color: inherit; text-decoration: none; }
+.codes svg { display: block; width: 100%; border-radius: 8px; margin-bottom: 6px; }
+.ssh svg { display: block; width: 190px; margin: 0 auto 12px; border-radius: 8px; }
+.ssh code { font-size: 1.05em; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+.ssh p { margin: 6px 0; }
+button.go { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+label { display: block; margin: 14px 0 4px; }
+input, select { width: 100%; min-height: 50px; border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 0 12px; font-size: 17px; }
+#code { font-size: 32px; letter-spacing: .25em; text-align: center; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-size: 13px; fill: var(--soft); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+th { text-align: right; font-weight: 600; color: var(--soft); padding: 8px 0; }
+td { text-align: right; padding: 8px 0; border-top: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+nav { position: fixed; inset: auto 0 0; background: var(--ink); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; max-width: 140px; padding: 0; font-size: 14px; min-height: 62px; margin: 0; border: 0; border-radius: 0; background: none; color: #e9d9c0; }
+nav button[aria-current] { color: #fff; font-weight: 700; box-shadow: inset 0 4px var(--gold); }
+.row.tap { width: 100%; min-height: 64px; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.row.tap:first-child { border-top: 0; } .row.tap::after { content: "›"; font-size: 26px; line-height: 1; opacity: .5; } .row.tap > b { margin-left: auto; white-space: nowrap; }
+#tray p .pill:first-child { margin-left: 0; }
+.row.tap[aria-expanded=true] { box-shadow: inset 5px 0 0 var(--teal); }
+#scrub { width: 100%; height: 44px; margin: 4px 0; padding: 0; accent-color: var(--teal); touch-action: pan-y; }
+.ends-of { display: flex; justify-content: space-between; } .ends-of b { font-size: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { width: auto; min-height: 46px; margin: 0; padding: 0 16px; border-radius: 99px; font-size: 16px; }
+.chips button::before { content: "○ "; } .chips [data-ago]::before { content: none; } .chips button[aria-pressed=true]::before { content: "● "; }
+.chips button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
+#tray { position: fixed; inset: 0 0 0 auto; width: min(100vw, 480px); height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0 16px 28px; background: var(--paper, #f3e7cb); color: inherit; overflow-y: auto; overscroll-behavior: contain; }
+#tray::backdrop { background: rgb(20 14 18 / .5); }
+#tray[open] { animation: tray .28s ease-out; } @keyframes tray { from { transform: translateX(100%); } } @media (prefers-reduced-motion: reduce) { #tray[open] { animation: none; } }
+#tray .bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; margin: 0 -16px; padding: 10px 16px; background: inherit; } #tray .bar button { margin: 0; }
+#tray .shot { display: block; width: 100%; max-width: 400px; margin: 4px auto 2px; border-radius: 12px; } #tray figcaption { font-size: 14px; text-align: center; } #tray figure { margin: 0; }
+#tray-body h2:not(.name) { background: #1f6f7826; border-left: 5px solid var(--teal); padding: 6px 11px; font-size: 17px; }
+#tray h2.name { font-size: 34px; margin: 14px 0 2px; } #tray .ends { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 16px 0; font-size: 16px; }
+#tray .ends b { display: block; font-size: 30px; line-height: 1.1; } #tray .ends div:last-child { text-align: right; } #tray .ends i { font-style: normal; font-size: 26px; }
+#tray .tiles { grid-template-columns: repeat(3, 1fr); } #tray .tile b { font-size: 20px; } #tray .filed { font-weight: 600; word-spacing: 2px; margin: 0; }
+#toast { z-index: 4; position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 22px; max-width: 92vw; }
+#logrows button { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; padding: 10px 0; background: none; }
+#logrows button:first-child { border: 0; }
+.named { width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--teal); text-underline-offset: 4px; } .named small { display: block; } tr[data-flight] { cursor: pointer; }
+.home { color: var(--ink); text-decoration: underline 2px #e2a252; text-underline-offset: 3px; }
+.moves { display: flex; gap: 8px; flex: none; } .moves button { width: auto; min-height: 44px; margin: 0; padding: 0 12px; font-size: 15px; }
+#logrows:empty { min-height: 90vh; }  /* keeps the page from jumping while the answer is on its way */
+#loglist { scroll-margin-top: 12px; } #sorting { margin-top: 10px; } #sorting summary { min-height: 44px; display: list-item; padding: 10px 0; cursor: pointer; color: var(--soft); }
+#logrows img, #logone img { width: 100%; height: auto; display: block; }
+#logrows img[src^="/flags"] { width: 56px; margin: auto; box-shadow: 0 0 0 1px #0003; }
+#logone img[src^="/flags"] { width: 120px; margin: 8px 0; box-shadow: 0 0 0 1px #0003; }
+#logone img { max-width: 340px; margin: 8px auto; }
+.pill { background: var(--gold); color: var(--ink); font-weight: 700; font-size: 13px; border-radius: 99px; padding: 2px 9px; margin-left: 6px; text-transform: uppercase; white-space: nowrap; }
+.pill.homebound { background: #ffb260; } .pill.outbound { background: none; box-shadow: inset 0 0 0 2px #d9822a; } .pill.alert { background: #c81e1a; color: #fff; }
+.state.alert { background: #c81e1a; animation: alert 1s steps(1) infinite; } @keyframes alert { 50% { background: #80101a; } }
+.levels { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; margin-left: 8px; vertical-align: -1px; } .levels i { width: 3px; background: var(--teal); } .levels i.no { opacity: .25; }
+.pill.commercial { background: none; box-shadow: inset 0 0 0 1px var(--ink); } .pill.private { background: #7eddcd; } .pill.military { background: #becc82; } .pill.police { background: #ff8a80; }
+#day h3 { font-size: 17px; margin: 0; }
+#day .box { margin-bottom: 10px; }
+#read { min-height: 1.4em; margin: 2px 0 10px; color: var(--soft); font-size: 15px; } #read b { color: var(--ink); }
+.plot { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; }
+.plot .scale { display: flex; flex-direction: column; justify-content: space-between; margin: -8px 0; text-align: right; font-size: 13px; line-height: 16px; height: 166px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.plot .cols { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); height: 150px; background: linear-gradient(var(--line) 0 0) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line) 0 0) 0 50% / 100% 1px no-repeat; border-bottom: 1px solid var(--soft); }
+.plot .cols button { display: flex; align-items: flex-end; justify-content: center; min-height: 0; height: 100%; margin: 0; padding: 0 1px; border: 0; border-radius: 0; background: none; }
+.plot .cols i { display: block; width: 100%; max-width: 24px; background: var(--teal); border-radius: 4px 4px 0 0; }
+.plot .cols .going i { background: #86a9a6; }
+.plot .cols button[aria-pressed=true] i { background: var(--red); }
+.plot .ticks { grid-column: 2; position: relative; height: 22px; font-size: 13px; color: var(--soft); }
+.plot .ticks span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.bars { display: grid; grid-template-columns: fit-content(46%) 1fr; gap: 9px 10px; align-items: center; margin-top: 10px; font-size: 15px; line-height: 1.25; }
+.bars div { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.bars i { display: block; height: 18px; background: var(--teal); border-radius: 0 4px 4px 0; }
+.bars b { font-variant-numeric: tabular-nums; }
+#day details { margin-top: 8px; font-size: 15px; } #day summary { min-height: 32px; color: var(--soft); cursor: pointer; }
+.switch, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.switch button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.state button { color: var(--ink); } .state button.go { color: #fff; border-color: #fff; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .check input { width: 24px; min-height: 24px; }
+[hidden] { display: none !important; }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 16px 10px; margin: 0 -16px; scroll-snap-type: x proximity; }
+.strip button { flex: 0 0 104px; margin: 0; padding: 5px 5px 7px; font-size: 15px; scroll-snap-align: center; line-height: 1.2; }
+.strip img { width: 100%; aspect-ratio: 184 / 344; object-fit: cover; object-position: top; border-radius: 7px; display: block; margin-bottom: 6px; }
+.strip.low img { aspect-ratio: 184 / 200; }
+.strip button[aria-pressed=true], .three button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.three button { margin: 0; padding: 8px 4px; line-height: 1.2; }
+.three svg { width: 46px; height: 34px; margin: 0 auto 4px; }
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.views button { margin: 0; min-height: 84px; padding: 6px 2px; font-size: 16px; line-height: 1.2; }
+.views svg { width: 46px; height: 34px; margin: 0 auto 4px; }
+.views [data-value=surprise] { grid-column: 1 / -1; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.views [data-value=surprise] svg { margin: 0; }
+.views button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.strip.scopes img { aspect-ratio: 1; object-position: center; }
+#panes { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 2px; margin: 14px -16px 0; padding: 8px 16px; background: var(--paper); }
+#panes button { margin: 0; min-height: 48px; padding: 0 4px; border: 0; border-radius: 0; border-bottom: 4px solid var(--line); background: none; font-size: 17px; }
+#panes button[aria-pressed=true] { border-color: var(--red); font-weight: 700; }
+#knobs .three + small, #knobs .box + small, #knobs .strip + small, #knobs button + small { margin-top: 8px; }
+#knobs h2:first-child, #flights h2:first-child { margin-top: 14px; }
+#undo { position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; width: min(528px, calc(100vw - 24px)); display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--ink); color: #fff; border-radius: 14px; padding: 7px 7px 7px 16px; box-shadow: 0 4px 16px #0005; }
+#undo button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 20px; border: 0; background: var(--gold); color: var(--ink); font-weight: 700; }
+.four { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-bottom: 4px; }
+.four img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 4px; display: block; }
+.memory { display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.memory:first-child { border: 0; } .memory .four { margin: 0; } .memory > small { grid-column: 2; } .memory .keys { grid-column: 3; grid-row: 1 / span 2; display: grid; gap: 6px; } .memory .keys button { margin: 0; min-height: 44px; padding: 0 12px; }
+.heard { height: 1.05em; width: auto; vertical-align: -.15em; color: var(--teal); opacity: .75; }
+button:disabled { opacity: .5; cursor: default; }
+.onoff { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 52px; border-top: 1px solid var(--line); margin: 0; }
+.onoff:first-child { border: 0; }
+.onoff input { appearance: none; flex: none; width: 54px; min-height: 32px; height: 32px; border-radius: 99px; background: var(--line); padding: 0; position: relative; cursor: pointer; transition: background .15s; }
+.onoff input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
+.onoff input:checked { background: var(--teal); border-color: var(--teal); } .onoff input:checked::after { left: 24px; }
+.step { display: grid; grid-template-columns: 1fr 52px 58px 52px; align-items: center; gap: 6px; min-height: 60px; border-top: 1px solid var(--line); }
+.step:first-child { border: 0; } .step button { margin: 0; min-height: 44px; font-size: 24px; padding: 0; } .step b { text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><h1>Flight board</h1><p id="sub">Connecting</p>
+  <div class="pair"><a class="button" href="/">Live board</a><button id="where" hidden>Update location</button></div>
+  <button id="update" hidden>Update the software</button><p id="updating" role="status" hidden></p></header>
+<main>
+  <form id="locate" class="box pad" style="margin-top:14px" hidden><h2 style="margin-top:0">Update location</h2>
+    <label for="address">Address, town or ZIP code</label><input id="address" autocomplete="street-address" enterkeyhint="search">
+    <small style="margin-top:8px">What you type is sent to OpenStreetMap to find it. Nothing changes until you choose a result.</small>
+    <button class="go">Find</button>
+    <div id="places"></div>
+    <button type="button" id="here" hidden>Use this device's location</button>
+    <button type="button" id="numbers">Type coordinates instead</button>
+    <button type="button" id="nowhere">Cancel</button>
+  </form>
+  <section id="pair" hidden>
+    <h2>Pair this phone</h2>
+    <p>The display shows a six-digit code at the bottom of the screen.</p>
+    <form id="pairform">
+      <label for="code">Code</label>
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required>
+      <button class="go">Pair</button>
+    </form>
+    <button id="ask">Show a new code on the display</button>
+  </section>
+  <section id="Display" hidden><div id="alert"></div><div id="past"></div><div id="chase"></div><div id="keys" class="knobs"></div>
+    <div id="panes" role="group" aria-label="What to change"></div>
+    <div id="flights"><div id="paging" class="knobs"></div><div id="field"></div><div id="nowlist"></div><div id="replay" class="knobs"></div></div>
+    <div id="knobs" class="knobs" hidden></div></section>
+  <section id="Logbook" hidden>
+    <div id="onscreen" class="state" hidden><b>The main screen is showing the logbook</b>
+      <div class="pair"><button data-turn="-1">Previous page</button><button data-turn="1">Next page</button></div>
+      <button class="go" data-live>Back to live flights</button></div>
+    <div id="day"></div><button id="tostats">Show the stats on the display</button>
+    <div id="logstats"></div>
+    <div id="loglist">
+      <div class="switch" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Show"><button data-view="types">Types</button><button data-view="aircraft">Aircraft</button><button data-view="countries">Countries</button></div>
+      <label for="words">Search</label><input id="words" type="search" autocomplete="off" placeholder="Delta, 717, N991AT">
+      <details id="sorting"><summary id="sorted">Filter and sort</summary><div id="useby"><label for="use">Kind</label><select id="use"><option value="">All</option><option value="commercial">Commercial</option><option value="private">Private</option><option value="military">Military</option><option value="police">Police</option></select></div>
+      <label for="sort">Order</label><select id="sort"><option value="recent">Latest intercept</option><option value="new">Newest in the logbook</option><option value="visits">Most intercepts</option><option value="closest">Closest</option><option value="farthest">Farthest</option><option value="name">Name</option></select>
+      <label class="check"><input id="only_new" type="checkbox"> Only new in the last 24 hours</label></details>
+      <button id="tv">Show this list on the main screen</button>
+      <p id="logcount"></p><div id="logrows" class="box"></div><button id="logmore" hidden>Show more</button>
+    </div>
+    <div id="logone" hidden></div>
+  </section>
+  <section id="Radio" hidden></section>
+  <section id="Settings" hidden>
+    <form id="place"><h2>Location</h2>
+      <label for="latitude">Latitude</label><input id="latitude" autocomplete="off" placeholder="33.6407" required>
+      <label for="longitude">Longitude</label><input id="longitude" autocomplete="off" placeholder="-84.4277" required>
+      <small style="margin-top:8px">In a map app, press and hold on your house and copy the two numbers. In the United States, longitude starts with a minus sign.</small>
+      <button class="go">Save location</button>
+    </form>
+    <form id="fields"><h2>Your airports</h2>
+      <div id="airports" class="box"></div>
+      <label for="airport">Add an airport</label><div class="pair"><input id="airport" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="ATL"><button class="go" style="margin:0">Add</button></div>
+      <small style="margin-top:8px">Put your home airport first, then others nearby. Their codes stand out on the board and the radar. Outside the United States and Canada, use the four-letter code, such as EGLL.</small>
+    </form>
+    <form id="feeder"><h2>Receiver</h2>
+      <div id="receivers" class="box"></div>
+      <button type="button" id="seek">Look for a receiver at home</button>
+      <label for="receiver">Or type its address</label><div class="pair"><input id="receiver" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1.50"><button class="go" style="margin:0">Use it</button></div>
+      <small style="margin-top:8px">If you already have a receiver running, the board can show what it hears, so it needs no radio of its own. It works with readsb, tar1090, PiAware, ADSB.im and Ultrafeeder. Looking asks each device on your home network, and changes nothing on them.</small>
+    </form>
+    <form id="plans"><h2>Filed flight plans</h2>
+      <div class="box" id="plans-now"></div>
+      <label for="plans-key">FlightAware AeroAPI key</label><input id="plans-key" type="password" autocomplete="off" spellcheck="false">
+      <label for="plans-limit">Most lookups in a month</label><input id="plans-limit" inputmode="numeric" autocomplete="off">
+      <button class="go">Save</button><button type="button" id="plans-drop" hidden>Remove the key</button>
+      <small style="margin-top:8px">Optional. Without a key, flight details show the usual route. With your own FlightAware account and key they also show the filed route, times and gates. FlightAware charges about half a cent for each lookup, and the first $5 a month are free for personal use. One lookup is made when you open a flight. The board stops at the number above, and other programs with the same key count on top. The key stays on this Pi and is never shown again.</small>
+    </form>
+    <form id="keep-tracks"><h2>Replay</h2>
+      <label for="replay-hours">Keep what the radio heard for</label><select id="replay-hours"><option value="0">Nothing, replay is off</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option></select>
+      <small style="margin-top:8px">A busy day takes about 25 MB. Older positions are deleted, and choosing less deletes the rest within a minute. The logbook is separate and keeps everything.</small>
+    </form>
+    <form id="view"><h2>Clock</h2>
+      <label for="timezone">Time zone</label><select id="timezone"></select>
+      <button class="go">Save time zone</button>
+    </form>
+    <p>What the display shows and how it looks is under <b>Display</b>.</p>
+  </section>
+  <section id="System" hidden><div id="sys"></div>
+    <h2>Control</h2>
+    <button id="auto" hidden></button>
+    <button data-do="restart-board">Restart the board</button>
+    <button data-do="restart-pi" data-ask="Restart the Pi? The screen goes dark for about a minute.">Restart the Pi</button>
+    <button data-do="shut-down" data-ask="Shut down the Pi? To start it again, unplug it and plug it back in.">Shut down the Pi</button>
+    <button id="forget">Forget all paired phones</button>
+    <div id="practice"></div>
+  </section>
+</main>
+<dialog id="tray" aria-labelledby="tray-name"><div class="bar"><button id="tray-close">Close</button><button id="tray-tv" class="go" hidden>Show on the display again</button></div><div id="tray-body"></div></dialog>
+<div id="undo" role="status" hidden><span id="did"></span><button id="undoit">Undo</button></div>
+<div id="toast" role="status" hidden></div>
+<nav id="nav" aria-label="Sections" hidden></nav>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), TABS = ["Display", "Logbook", "Radio", "Settings", "System"];
+let tab = "Display", watching, timer, hush, filled = false;
+// Names and callsigns come over the radio from strangers, so everything is escaped before it is shown.
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const has = v => v !== null && v !== undefined;
+const num = (v, unit = "") => has(v) ? `${esc(Number(v).toLocaleString())}${unit}` : "–";
+const row = (name, value, note) => `<div class="row"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${value}</b></div>`;
+const tile = (name, v, unit) => `<div class="tile"><b>${has(v) ? Number(v).toLocaleString() : "–"}<i>${has(v) ? unit : ""}</i></b>${name}</div>`;
+const span = s => s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} days`;
+
+const flag = a => a.flag ? `<img src="/flags/${esc(a.flag)}.png" alt="" style="height:.8em;margin-right:.3em;box-shadow:0 0 0 1px #0003">` : "";
+const tap = (hex, open, name, value, note) => `<button type="button" class="row tap" data-flight="${esc(hex)}" aria-haspopup="dialog" aria-expanded="${hex === open}"><span>${name}<small>${note}</small></span><b>${value}</b></button>`;
+const NEW = '<span class="pill">New</span>';
+const end = a => `${flag(a)}${esc(a.city)}${a.home ? ` <b class="home">${esc(a.code)}</b>` : ""}`;
+const kindPill = k => k ? `<span class="pill ${esc(k)}">${esc(k)}</span>` : "";
+// ---- logbook
+const book = { view: "types", offset: 0, id: null, rows: [], screen: null };
+const query = extra => new URLSearchParams({ view: book.view, words: $("words").value, sort: $("sort").value, use: $("use").value, only_new: $("only_new").checked ? 1 : 0, ...extra });
+const logPath = () => "logbook?" + (book.id ? query({ id: book.id }) : query({ offset: 0 }));
+const when = t => t ? new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "–";
+const mi = v => has(v) ? `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()} mi` : "–";
+const thumb = p => p.picture ? `<img src="/${esc(p.picture)}" alt="">` : "<span></span>";
+function logRow(r) {
+  const type = book.view !== "aircraft";
+  return `<button ${type ? `data-id="${esc(r.id)}"` : `data-flight="${esc(r.id)}" aria-haspopup="dialog"`}>${thumb(r)}<span>${esc(r.name || r.type)}${r.new ? " " + NEW : ""}${type ? "" : " " + kindPill(r.kind)}<small>${type
+    ? `${num(r.aircraft)} aircraft${has(r.cities) ? `, ${num(r.cities)} ${r.cities === 1 ? "city" : "cities"}` : ""}` : esc([r.type_name, r.airline].filter(Boolean).join(", ") || "Type not known")}<br>Latest ${when(r.last_seen)}</small></span><b>${num(r.visits)}<small>${r.visits === 1 ? "intercept" : "intercepts"}</small></b></button>`;
+}
+// ---- the last 24 hours, as graphs. The hours are the board's own, wherever this phone is.
+const clockHour = h => `${h % 12 || 12} ${h % 24 < 12 ? "AM" : "PM"}`;
+const craft = n => `${num(n)} aircraft`;
+function readHour() {
+  const d = book.day, one = d.hours.find(h => h.at === book.hour), best = d.hours.reduce((a, h) => (h.aircraft || 0) > (a ? a.aircraft : 0) ? h : a, null), h = one || best;
+  const going = h && h === d.hours[d.hours.length - 1];
+  $("read").innerHTML = !h ? "" : `${one ? "" : "Busiest: "}<b>${has(h.aircraft) ? craft(h.aircraft) : "No history yet"}</b>, ${clockHour(h.hour)} to ${going ? "now" : clockHour(h.hour + 1)}`;
+  document.querySelectorAll("#day .cols button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.at) === book.hour));
+}
+function drawDay(d) {
+  const key = JSON.stringify(d);
+  if (key === book.dayKey) return;
+  const table = !!document.querySelector("#day details[open]"), focus = document.activeElement?.dataset?.at;
+  book.dayKey = key; book.day = d;
+  if (!d.aircraft && !d.hours.some(h => h.aircraft)) { $("day").innerHTML = '<h2>Last 24 hours</h2><div class="box pad">No aircraft in the last 24 hours.</div>'; return; }
+  const most = Math.max(...d.hours.map(h => h.aircraft || 0)), unit = 10 ** Math.floor(Math.log10(Math.max(1, most)));
+  const high = Math.max(2, [1, 1.5, 2, 3, 4, 6, 8, 10].map(n => n * unit).find(n => n >= most && Number.isInteger(n / 2)) || 10 * unit), last = d.hours.length - 1;
+  const bars = list => { const top = Math.max(1, ...list.map(x => x[1])); return `<div class="bars">${list.map(([n, v]) => `<span>${esc(n)}</span><div><i style="width:${v ? `max(3px, calc((100% - 44px) * ${v / top}))` : 0}"></i><b>${num(v)}</b></div>`).join("")}</div>`; };
+  const missing = (n, what) => n ? `<small style="margin-top:10px">${craft(n)} ${n === 1 ? "is" : "are"} left out, because the ${what} is not known.</small>` : "";
+  $("day").innerHTML = `<h2>Last 24 hours</h2>
+    <div class="tiles">${tile("Aircraft", d.aircraft, "")}${tile("First time heard", d.new, "")}${tile("Airlines", d.airlines, "")}${tile("Countries", d.countries, "")}${[["Closest", d.closest], ["Farthest", d.farthest]].map(([n, v]) => tile(v ? `${n}, ${esc(v.name)}` : n, v && Math.round(v.miles * 10) / 10, "mi")).join("")}</div>
+    <div class="box pad"><h3>Different aircraft heard each hour</h3><p id="read" aria-live="polite"></p>
+      <div class="plot"><div class="scale" aria-hidden="true"><span>${num(high)}</span><span>${num(high / 2)}</span><span>0</span></div>
+        <div class="cols">${d.hours.map((h, i) => `<button type="button" data-at="${h.at}" class="${i === last ? "going" : ""}" aria-label="${clockHour(h.hour)}, ${has(h.aircraft) ? craft(h.aircraft) : "no history yet"}"><i style="height:${h.aircraft ? `max(2px, ${100 * h.aircraft / high}%)` : 0}"></i></button>`).join("")}</div>
+        <div class="ticks" aria-hidden="true">${d.hours.map((h, i) => h.hour % 4 || i < 1 ? "" : `<span style="left:${(i + .5) / 24 * 100}%">${clockHour(h.hour)}</span>`).join("")}</div></div>
+      <small>Local time at the board. Tap a bar for its number. An aircraft heard in two hours counts in both. The lighter bar is this hour so far.${d.hours.some(h => !has(h.aircraft)) ? " Hours before the logbook began are empty." : ""}</small>
+      <details${table ? " open" : ""}><summary>Show as a table</summary><table><tr><th>Hour</th><th>Aircraft</th></tr>${d.hours.map(h => `<tr><td>${clockHour(h.hour)}</td><td>${num(h.aircraft)}</td></tr>`).join("")}</table></details></div>
+    <div class="box pad"><h3>Aircraft by kind</h3><small>${craft(d.aircraft)} in all, each counted once</small>${bars(Object.entries(d.kinds).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]))}${missing(d.no_kind, "kind")}</div>
+    <div class="box pad"><h3>Flights by destination</h3><small>Where flights with a known route were going, by continent</small>${bars(Object.entries(d.continents))}${d.no_destination ? `<small style="margin-top:10px">${num(d.no_destination)} more had no known destination.</small>` : ""}</div>
+    ${d.top_airlines.length ? `<div class="box pad"><h3>Top airlines</h3><small>By number of different aircraft</small>${bars(d.top_airlines.map(a => [a.name, a.aircraft]))}</div>` : ""}
+    ${d.top.length ? `<div class="box pad"><h3>${d.top.length < 10 ? "Models" : "Top ten models"}</h3><small>Of ${num(d.models)} models heard, by number of different aircraft</small>${bars(d.top.map(m => [m.name, m.aircraft]))}${missing(d.no_model, "model")}</div>` : ""}`;
+  document.querySelectorAll("#day .cols button").forEach(b => {
+    b.onclick = () => { book.hour = Number(b.dataset.at); readHour(); };
+    b.onpointerenter = e => { if (e.pointerType === "mouse") { book.hour = Number(b.dataset.at); readHour(); } };
+    b.onfocus = () => { if (b.matches(":focus-visible")) { book.hour = Number(b.dataset.at); readHour(); } };
+    if (b.dataset.at === focus) b.focus({ preventScroll: true });
+  });
+  document.querySelector("#day .cols").onpointerleave = e => { if (e.pointerType === "mouse") { book.hour = null; readHour(); } };
+  readHour();
+}
+function drawLog(s) {
+  book.screen = s.screen;
+  $("onscreen").hidden = !s.screen;
+  document.querySelector("#onscreen .pair").hidden = !!(s.screen && s.screen.id);
+  mark();
+  $("loglist").hidden = $("logstats").hidden = $("day").hidden = $("tostats").hidden = !!book.id; $("logone").hidden = !book.id;
+  if (book.id) {
+    const flights = `<h2>Intercepts</h2><div class="box">${(s.log || []).map(v => (v.hex ? (n, m, x) => tap(v.hex, tray.hex, n, m, x) : row)(when(v.start), mi(v.closest), [esc(v.flight || ""), v.origin ? `${esc(v.origin)} to ${esc(v.destination)}` : "", `heard for ${Math.max(1, Math.round((v.end - v.start) / 60))} min`].filter(Boolean).join("<br>"))).join("")}</div>`;
+    $("logone").innerHTML = `<button data-back>Back to the list</button><h2>${esc(s.name || s.type)}${s.new ? NEW : ""}${kindPill(s.kind)}</h2>${s.picture ? thumb(s) : ""}
+      ${s.hex ? `<button data-flight="${esc(s.hex)}" aria-haspopup="dialog">Flight details</button>` : ""}<button class="go" data-one>Show on the main screen</button><h2>Record</h2><div class="box">${s.facts.map(([n, v]) => row(esc(n), esc(v))).join("")}</div>`
+      + (s.by_airline ? (s.by_airline.length ? `<h2>By airline</h2><div class="box">${s.by_airline.map(a => row(esc(a.airline), num(a.visits), `${num(a.aircraft)} aircraft`)).join("")}</div>` : "")
+        + (s.towns ? `<h2>By city</h2><div class="box">${s.towns.map(t => row(esc(t.city), num(t.visits))).join("")}</div>${flights}` : `<h2>Latest aircraft</h2><div class="box">${s.latest.map(a => tap(a.hex, tray.hex, esc(a.name) + (a.new ? NEW : ""), num(a.visits), `${esc(a.airline || "Private")}<br>Latest ${when(a.last_seen)}`)).join("")}</div>`)
+        : flights);
+    return;
+  }
+  drawDay(s.day);
+  const t = s.stats, top = (x, unit) => x ? `${esc(x.name)}<small>${num(x.count)} ${x.count === 1 ? unit.replace(/s$/, "") : unit}</small>` : "–";
+  $("logstats").innerHTML = `<h2>Logbook</h2><div class="tiles">${tile("Aircraft", t.aircraft, "")}${tile("Types", t.types, "")}${tile("Intercepts", t.visits, "")}${tile("Countries", t.countries, "")}${tile("Airlines", t.airlines, "")}${tile("New in 24 hours", t.new_today, "")}</div>
+    <div class="box" style="margin-top:10px">${row("Most heard type", top(t.top_type, "intercepts"))}${row("Most heard airline", top(t.top_airline, "intercepts"))}${row("Most frequent visitor", top(t.top_aircraft, "intercepts"))}
+    ${row("Commercial, private", `${num(t.uses.commercial)}, ${num(t.uses.private)}`)}${row("Military, police", `${num(t.uses.military)}, ${num(t.uses.police)}`)}${row("Rarest type", esc(t.rarest_type || "–"))}${row("Busiest hour", has(t.busiest_hour) ? new Date(2000, 0, 1, t.busiest_hour).toLocaleTimeString("en-US", { hour: "numeric" }) : "–")}${row("Farthest heard", mi(t.farthest))}${row("Logbook began", when(t.since))}</div>`;
+  book.rows = s.rows.concat(book.rows.slice(s.rows.length)).slice(0, Math.max(s.rows.length, book.rows.length));
+  $("logcount").textContent = `${s.total.toLocaleString()} ${s.total === 1 && book.view !== "aircraft" ? { types: "type", countries: "country" }[book.view] : book.view}`;
+  $("logrows").innerHTML = book.rows.map(logRow).join("") || `<div class="row"><span>Nothing here yet</span></div>`;
+  $("logmore").hidden = book.rows.length >= s.total;
+}
+// Show at once that the tap was heard. The answer takes a moment on a Pi.
+function mark() {
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === book.view));
+  $("useby").hidden = book.view !== "aircraft";
+  $("words").placeholder = { types: "Boeing, 717", aircraft: "Delta, 717, N991AT", countries: "Japan, Mexico" }[book.view];
+  $("sorted").textContent = ["Filter and sort: " + $("sort").selectedOptions[0].text.toLowerCase(), book.view === "aircraft" && $("use").value, $("only_new").checked && "only new"].filter(Boolean).join(", ");
+}
+function reload() {
+  book.rows = []; mark();
+  $("logcount").textContent = "Loading"; $("logrows").innerHTML = ""; $("logmore").hidden = true;
+  refresh();
+}
+async function screen(wanted, words) {
+  try { await api("screen", wanted); toast(words); refresh(); } catch (x) { toast(x.message); }
+}
+const wantedList = offset => ({ view: book.view, words: $("words").value, sort: $("sort").value, use: $("use").value, only_new: $("only_new").checked, offset });
+
+function toast(words) {
+  $("toast").textContent = words; $("toast").hidden = false;
+  clearTimeout(hush); hush = setTimeout(() => { $("toast").hidden = true; }, 3500);
+}
+async function api(path, body) {
+  const r = await fetch(`/api/admin/${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  const found = await r.json();
+  if (r.status === 401) { locked(); throw new Error("pair"); }
+  if (!r.ok) throw new Error(found.problem || "That did not work.");
+  return found;
+}
+function locked() {
+  if (!$("pair").hidden) return;
+  TABS.forEach(t => { $(t).hidden = true; }); $("nav").hidden = $("where").hidden = $("update").hidden = $("updating").hidden = true; clearTimeout(watching); $("pair").hidden = false;
+  $("sub").textContent = "Not paired yet";
+  api("code", {}).catch(() => {});
+}
+function open(name) {
+  if ($("nav").hidden) upgrade();
+  tab = name; $("pair").hidden = true; $("nav").hidden = $("where").hidden = false; filled = false; forgetUndo();
+  TABS.forEach(t => { $(t).hidden = t !== name; });
+  [...$("nav").children].forEach(b => b.textContent === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  scrollTo(0, 0); refresh(); fromBoard();
+}
+let latest = 0;   // counts the questions, so that only the answer to the newest one is drawn
+async function refresh() {
+  clearTimeout(timer);
+  const mine = tab, turn = ++latest;
+  try {
+    const found = await api(mine === "Logbook" ? logPath() : mine === "Display" ? "remote" : mine.toLowerCase());
+    if (turn !== latest) return;   // something else was asked meanwhile: a late answer must not replace the newer one
+    if (mine === "Display" || Date.now() - tray.press >= 1500) draw[mine](found);   // a finger is on a flight: drawing the list again now would lose the tap
+    $("sub").textContent = "Connected";
+  } catch (e) {
+    if (e.message === "pair" || turn !== latest) return;
+    $("sub").textContent = "The board is not answering. Trying again.";
+  }
+  clearTimeout(timer);
+  timer = setTimeout(refresh, tab === "Display" ? 1000 : 5000);
+}
+
+function chart(points, key, unit, name) {
+  const W = 480, H = 110, vals = points.map(p => p[key]), top = Math.max(1, ...vals.filter(has));
+  const start = points.length ? points[0].t : 0, len = Math.max(60, points.length ? points[points.length - 1].t - start : 60);
+  let d = "", pen = false;
+  points.forEach(p => {
+    if (!has(p[key])) { pen = false; return; }
+    d += `${pen ? "L" : "M"}${((p.t - start) / len * W).toFixed(1)} ${(H - p[key] / top * (H - 10)).toFixed(1)}`; pen = true;
+  });
+  return `<svg viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="${name}, highest ${top}${unit}"><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#dcc9a2"/>
+    <path d="${d}" fill="none" stroke="#a83a32" stroke-width="3" stroke-linejoin="round"/>
+    <text x="0" y="${H + 17}">${span(len)} ago</text><text x="${W}" y="${H + 17}" text-anchor="end">now</text><text x="${W}" y="12" text-anchor="end">highest ${top.toLocaleString()}${unit}</text></svg>`;
+}
+function compass(reach) {
+  const top = Math.max(1, ...reach.map(r => r.miles || 0)), at = (deg, r) => [160 + r * Math.sin(deg * Math.PI / 180), 150 - r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 320 300" role="img" aria-label="Farthest aircraft heard in each direction">
+    ${[.5, 1].map(k => `<circle cx="160" cy="150" r="${105 * k}" fill="none" stroke="#dcc9a2"/>`).join("")}
+    ${reach.map((r, i) => { const R = 105 * (r.miles || 0) / top; return `<path d="M160 150 L${at(i * 45 - 21, R)} A${R} ${R} 0 0 1 ${at(i * 45 + 21, R)} Z" fill="#1f6f78"/>`; }).join("")}
+    ${reach.map((r, i) => { const [x, y] = at(i * 45, 128).split(" "); return `<text x="${x}" y="${+y + 1}" text-anchor="middle">${r.sector}</text><text x="${x}" y="${+y + 15}" text-anchor="middle">${has(r.miles) ? Math.round(r.miles) + " mi" : "–"}</text>`; }).join("")}</svg>`;
+}
+function levels(list) {
+  const top = Math.max(1, ...list.map(l => l.count));
+  return list.map((l, i) => `<div class="row"><span style="flex:0 0 116px">${i === 0 ? "Above −3 dB" : i === list.length - 1 ? "Below −27 dB" : `−${-l.from} to −${-l.to} dB`}</span>
+    <span style="flex:1"><span style="display:block;height:16px;border-radius:4px;background:${i === 0 ? "#a83a32" : "#1f6f78"};width:${l.count / top * 100}%"></span></span><b style="min-width:28px">${l.count}</b></div>`).join("");
+}
+
+// ---- every view can have its own style
+const PARTS = { list: ["Flight list", "style", "palette"], radar: ["Radar", "radar_style"], airspace: ["3D airspace", "airspace_style"], stats: ["Stats", "stats_style", "stats_palette"] };
+const THE = { list: "the flight list", radar: "the radar", airspace: "the 3D airspace", stats: "the stats" };
+const scoped = part => part === "radar" || part === "airspace";
+function worn(d, part) {   // the style it shows now; one without its own follows the flight list
+  const own = d[PARTS[part][1]], style = own === "match" ? d.style : own;
+  return scoped(part) && style === "classic" ? "1960s" : style;
+}
+const tint = (d, part) => scoped(part) ? "1" : part === "stats" && d.stats_style !== "match" ? d.stats_palette : d.palette;
+const sample = (part, style, colors = "1") => part === "list" ? `${style}-${colors}` : scoped(part) ? `${part}-${style}` : `stats-${style}-${colors}`;
+function settle(d) {   // writes down what each one shows, so that changing one leaves the others alone
+  const now = { radar_style: worn(d, "radar"), airspace_style: worn(d, "airspace"), stats_palette: tint(d, "stats"), stats_style: worn(d, "stats") };
+  return Object.assign(d, now);
+}
+const everywhere = (style, colors) => ({ style, palette: colors, radar_style: scopeStyle(style), airspace_style: scopeStyle(style), stats_style: style, stats_palette: colors });
+const scopeStyle = style => style === "classic" ? "1960s" : style;
+const styleNames = d => Object.keys(PARTS).map(p => `${PARTS[p][0]} ${worn(d, p) === "classic" ? "Classic" : worn(d, p)}`).join(", ");
+const four = d => `<span class="four">${Object.keys(PARTS).map(p => `<img src="/admin/styles/${sample(p, worn(d, p), tint(d, p))}.webp" alt="">`).join("")}</span>`;
+
+// ---- one flight in full, on the display and here at once
+const tray = { hex: null, timer: 0, press: 0, drawn: "" };
+async function openFlight(hex) {
+  try { const { tray: t } = await api("flight", { hex, keep: tab === "Logbook" }); tray.hex = hex; tray.drawn = ""; drawTray(t); if (!$("tray").open) $("tray").showModal(); $("tray").scrollTop = 0; follow(); refresh(); }
+  catch (x) { toast(x.message); refresh(); }
+}
+function follow() {
+  clearTimeout(tray.timer);
+  tray.timer = setTimeout(async () => {
+    if (!$("tray").open) return;
+    try { const { tray: t } = await api("flight"); if (t && t.hex === tray.hex) drawTray(t); else $("tray-tv").hidden = false; } catch (x) { /* the next round tries again */ }
+    follow();
+  }, 1500);
+}
+function drawTray(t) {
+  $("tray-tv").hidden = true;
+  tray.may = t.follow; tray.kept = t.replay;
+  const still = JSON.stringify({ ...t, live: 0, air: 0, lost: 0, follow: 0, web: 0, replay: 0 });
+  if (still !== tray.drawn) {
+    tray.drawn = still;
+    const place = a => `<div><b class="${a.home ? "home" : ""}">${esc(a.code)}</b>${flag(a)}${esc(a.city)}</div>`;
+    const shot = t.photo ? `<figure><img class="shot" src="/api/admin/photo.jpg?hex=${esc(t.hex)}" alt="${esc(t.registration || t.title)}"><figcaption>Photo: ${t.photo_page ? `<a href="${esc(t.photo_page)}" target="_blank" rel="noopener noreferrer">${esc(t.photographer)}</a>` : esc(t.photographer)}, airport-data.com</figcaption></figure>`
+      : t.picture ? `<img class="shot" src="/${esc(t.picture)}" alt="">` : "";
+    $("tray-body").innerHTML = `${shot}<h2 class="name" id="tray-name">${esc(t.title)}</h2><div>${esc([t.airline || (t.kind === "private" ? "Private flight" : ""), t.type].filter(Boolean).join(", "))}</div>
+      <p>${t.new ? NEW : ""}${kindPill(t.kind)}</p>${t.ends ? `<div class="ends">${place(t.ends.origin)}<i aria-label="to">→</i>${place(t.ends.destination)}</div>` : ""}
+      <div id="tray-follow"></div><div id="tray-replay"></div><div style="margin-bottom:12px">${t.recorded ? `<button data-record>Open in the logbook</button>` : ""}</div><div id="tray-live"></div>` + t.sections.map(s => `<h2>${esc(s.title)}</h2>${s.note ? `<small>${esc(s.note)}</small>` : ""}${s.text ? `<div class="box pad"><p class="filed">${esc(s.text)}</p></div>` : ""}${s.facts.length ? `<div class="box">${s.facts.map(([k, v]) => row(esc(k), esc(v))).join("")}</div>` : ""}${(s.rows || []).length ? `<h2>Visits</h2><div class="box">${s.rows.map(([when, f, way, near]) => row(esc(when), esc(near), esc([f, way].filter(Boolean).join(", ")))).join("")}</div>` : ""}`).join("");
+  }
+  drawFollow();
+  $("tray-live").innerHTML = `${t.web ? `<small style="margin:10px 0">${esc(t.web)}</small>` : ""}<div class="tiles">${t.live.map(([k, v]) => `<div class="tile"><b>${esc(v)}</b>${esc(k)}</div>`).join("")}</div>${t.lost ? `<p><b>${esc(t.lost)}</b></p>` : ""}${t.air.length ? `<h2>Signal and flight computer</h2><div class="box">${t.air.map(([k, v]) => row(esc(k), esc(v))).join("")}</div>` : ""}`;
+}
+const shutTray = () => { clearTimeout(tray.timer); tray.hex = null; api("flight", { hex: null }).then(refresh, x => toast(x.message)); };
+$("tray").onclose = () => { const back = tray.back; tray.back = false; if (back) api("flight", { hex: null }).finally(() => { location.href = "/"; }); else shutTray(); };
+$("tray").onclick = e => { if (e.target === $("tray")) $("tray").close(); };   // a tap beside it
+$("tray-close").onclick = () => $("tray").close();
+$("tray-tv").onclick = () => openFlight(tray.hex);
+// Every list of flights opens the details, on any tab. Only a finger on a flight holds the list still.
+for (const list of [$("nowlist"), $("field"), $("chase"), $("replay"), $("Logbook"), $("Radio")]) {
+  list.onpointerdown = e => { if (e.target.closest("[data-flight]")) tray.press = Date.now(); };
+  list.onpointerup = list.onpointercancel = () => { setTimeout(() => { tray.press = 0; }, 60); };
+}
+for (const list of [$("nowlist"), $("field"), $("replay"), $("Logbook"), $("Radio")]) list.addEventListener("click", e => { const b = e.target.closest("[data-flight]"); if (b) openFlight(b.dataset.flight); });
+// A flight tapped on the live board comes here with its number, after pairing if need be. Closing its details goes back there.
+function fromBoard() {
+  const asked = location.hash.match(/^#flight=([0-9A-F]{6})$/);
+  if (!asked) return;
+  history.replaceState(null, "", location.pathname);
+  openFlight(asked[1]).then(() => { tray.back = $("tray").open; });
+}
+
+// ---- following a flight from an airport into the board's own airspace, or from there to an airport
+async function chase(hex, to) {
+  try {
+    const { follow: f } = await api("follow", to ? { hex, to } : { hex: null });
+    if (keys.s) keys.s.follow = f;
+    toast(f ? `Following ${f.name}` : "No longer following"); drawChase(f); drawFollow(); refresh();
+  } catch (x) { toast(x.message); }
+}
+function put(id, html) {   // drawn again only when something changed, and the focus stays where it was
+  if ($(id).drawn === html) return;
+  const at = $(id).contains(document.activeElement) && { ...document.activeElement.dataset };
+  $(id).innerHTML = $(id).drawn = html;
+  if (at) [...$(id).querySelectorAll("button")].find(b => JSON.stringify({ ...b.dataset }) === JSON.stringify(at))?.focus({ preventScroll: true });
+}
+const whither = f => f.to === "airport" ? `to ${esc(f.code)}` : f.to === "away" ? `out of ${esc(f.code)}` : f.to === "alert" ? ""  : "into my airspace";
+// ---- an emergency: on top of everything else
+const drawAlert = a => put("alert", a ? `<div class="state alert" role="alert"><b>${esc(a.title)} ${esc(a.name)}</b><div>${esc([a.what, a.note].filter(Boolean).join(". "))}</div>${a.drill ? `<div class="pair"><button data-flight="${esc(a.hex)}">Flight details</button><button class="go" data-drill="end">End practice alert</button></div>` : `<button data-flight="${esc(a.hex)}">Flight details</button>`}</div>` : "");
+$("alert").onclick = e => { const b = e.target.closest("button"); if (b) "drill" in b.dataset ? drill(b) : openFlight(b.dataset.flight); };
+// What the lists say about a flight besides its name: how well it is heard, and whether it can be followed.
+const strength = p => p.bars ? `<span class="levels" role="img" aria-label="Signal ${p.bars} of 5">${[1, 2, 3, 4, 5].map(i => `<i style="height:${15 + i * 17}%"${i > p.bars ? ' class="no"' : ""}></i>`).join("")}</span>` : "";
+const signsOf = p => " " + (p.alert ? `<span class="pill alert">${p.alert === "drill" ? "Practice" : "7700"}</span> ` : "") + (p.homebound ? `<span class="pill homebound">Follow to ${esc(p.homebound)}</span>` : p.outbound ? `<span class="pill outbound">Follow from ${esc(p.outbound)}</span>` : p.follow ? `<span class="pill homebound">Follow here</span>` : "") + " " + strength(p);
+const drawChase = f => put("chase", f ? `<div class="state" role="status"><b>Following ${esc(f.name)} ${whither(f)}</b><div>${esc(f.say)}</div><div class="pair"><button data-flight="${esc(f.hex)}">Flight details</button><button data-stop>Stop following</button></div></div>` : "");
+$("chase").onclick = e => { const b = e.target.closest("button"); if (b) b.dataset.flight ? openFlight(b.dataset.flight) : chase(null); };
+function drawFollow() {   // the buttons in the sheet of one flight
+  const f = keys.s && keys.s.follow, may = tray.may || {};
+  if ($("tray-follow")) put("tray-follow", f && f.hex === tray.hex ? `<div class="state"><b>Following ${whither(f)}</b><div>${esc(f.say)}</div><button data-chase="">Stop following</button></div>`
+    : (may.here ? `<button class="go" data-chase="here">Follow into my airspace</button>` : "") + (may.airport ? `<button class="go" data-chase="airport">Follow to ${esc(may.airport)}</button>` : "") + (may.away ? `<button class="go" data-chase="away">Follow it out of ${esc(may.away)}</button>` : ""));
+  const back = keys.s && keys.s.replay && keys.s.replay.now;
+  if ($("tray-replay")) put("tray-replay", back && back.hex === tray.hex ? `<button data-rewind="">Stop the replay</button>` : tray.kept ? `<button data-rewind="1">Replay this flight</button>` : "");
+}
+$("tray-body").onclick = e => {
+  const b = e.target.closest("[data-chase], [data-rewind], [data-record]");
+  if (b && "record" in b.dataset) { Object.assign(book, { view: "aircraft", id: tray.hex, rows: [] }); tray.back = false; $("tray").close(); open("Logbook"); }
+  else if (b) "rewind" in b.dataset ? rewind(b.dataset.rewind ? { hex: tray.hex } : { stop: true }) : chase(tray.hex, b.dataset.chase);
+};
+
+// ---- replay: what the radio heard in the last hours, on the display again
+const past = { hold: false, at: 0 };
+const SPEEDS = [1, 5, 15, 30, 60], AGO = [[900, "15 min"], [3600, "1 hour"], [10800, "3 hours"], [21600, "6 hours"], [43200, "12 hours"], [86400, "24 hours"], [172800, "2 days"], [259200, "3 days"]];
+function moment(t) {
+  const d = new Date(t * 1000), hour12 = !keys.s || keys.s.settings.clock_hours !== "24";
+  return (d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString("en-US", { weekday: "short" }) + " ") + d.toLocaleTimeString("en-US", { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit", hour12 });
+}
+function drill(b) {   // the button starts a practice alert, or ends the one that is on
+  const end = b.dataset.drill === "end";
+  b.disabled = true;
+  api("drill", { end }).then(() => { toast(end ? "The practice alert is over" : "The practice alert is on the display"); setTimeout(refresh, 1200); }, x => { b.disabled = false; toast(x.message); });
+}
+async function rewind(body) {
+  try {
+    const was = keys.s && keys.s.replay && keys.s.replay.now, { replay: r } = await api("replay", body);
+    if (keys.s) keys.s.replay = r;
+    past.hold = false;
+    if (!was !== !r.now) toast(r.now ? "The replay is on the display" : "The display is live again");
+    if (keys.s) { drawPast(keys.s); drawFollow(); }
+    refresh();
+  } catch (x) { past.hold = false; toast(x.message); }
+}
+function drawPast(s) {
+  const r = s.replay, now = r && r.now, some = r && has(r.first) && has(r.last) && r.last - r.first >= 60;
+  put("past", now ? `<div class="state" role="status"><b>${now.name ? `Replaying ${esc(now.name)}` : "Replaying the past"}</b><div id="past-say"></div><div class="pair"><button data-past="${now.paused ? "play" : "pause"}">${now.paused ? "Play" : "Pause"}</button><button class="go" data-past="stop">Back to live</button></div></div>` : "");
+  if (now) $("past-say").textContent = now.say;
+  if (!r) return put("replay", "");
+  const events = (r.events || []).length ? `<h2>Emergencies</h2><small>Always recorded, from 10 minutes before to 5 minutes after.</small><div class="box">${r.events.map(v => `<div class="row"><button class="named" data-flight="${esc(v.hex)}" aria-haspopup="dialog">${esc(v.name || v.hex)}<small>${moment(v.first)}, squawk 7700</small></button><button style="width:auto;margin:0;padding:0 16px" data-event="${v.first}" data-hex="${esc(v.hex)}">Replay</button></div>`).join("")}</div>` : "";
+  const elsewhere = !now && !["radar", "airspace"].includes(seen(s)), length = some ? r.last - r.first : 0;
+  put("replay", `<h2>Replay</h2>` + (!r.hours ? `<small>Replay is off. Choose how many hours to keep under Settings.</small>` : !some ? `<small>The board remembers what it hears from now on. Come back in a few minutes.</small>`
+    : `<div class="chips" role="group" aria-label="Start again from">${AGO.filter(([a]) => a <= length + 60).map(([a, w]) => `<button data-ago="${a}">${w} ago</button>`).join("")}</div>
+      <input id="scrub" type="range" step="10" aria-label="Moment to show"><div class="ends-of"><small id="scrub-from"></small><b id="scrub-at"></b><small>Now</small></div>
+      ${now ? `<h2>Speed</h2><div class="chips" role="group" aria-label="Speed">${SPEEDS.map(v => `<button data-speed="${v}" aria-pressed="${now.speed === v}">${v === 1 ? "Normal" : `${v}×`}</button>`).join("")}</div>` : ""}
+      <small style="margin-top:8px">Only what the radio really heard is shown.${elsewhere ? " A replay switches the display to the 3D airspace, and back when it ends." : ""}</small>`)
+    + events);
+  const bar = $("scrub");
+  if (!bar) return;
+  bar.min = Math.floor(r.first); bar.max = Math.ceil(r.last);
+  $("scrub-from").textContent = moment(r.first);
+  if (past.hold) return;   // a finger is on it
+  bar.value = now ? now.when : r.last;
+  $("scrub-at").textContent = now ? moment(now.when) : "";
+}
+$("practice").onclick = e => { const b = e.target.closest("[data-drill]"); if (b) drill(b); };
+$("past").onclick = e => { const b = e.target.closest("[data-past]"); if (b) rewind(b.dataset.past === "stop" ? { stop: true } : { pause: b.dataset.past === "pause" }); };
+$("replay").onclick = e => {
+  const b = e.target.closest("button");
+  if (!b || b.dataset.flight) return;
+  if (b.dataset.event) rewind({ event: Number(b.dataset.event), hex: b.dataset.hex });
+  else if (b.dataset.ago) rewind({ ago: Number(b.dataset.ago) }); else rewind({ speed: Number(b.dataset.speed) });
+};
+$("replay").oninput = e => { if (e.target.id === "scrub") { past.hold = true; $("scrub-at").textContent = moment(e.target.value); } };
+$("replay").onchange = e => { if (e.target.id === "scrub") rewind({ [keys.s.replay && keys.s.replay.now ? "seek" : "at"]: Number(e.target.value) }); };
+
+const HEARD = `<svg class="heard" viewBox="0 0 120 100" role="img" aria-label="Received by your radio"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"><path d="M60 34 39 96M60 34l21 62M47 72h26M77 17a25 25 0 0 1 0 34M43 17a25 25 0 0 0 0 34M92 4a45 45 0 0 1 0 60M28 4a45 45 0 0 0 0 60"/></g><circle cx="60" cy="34" r="9" fill="currentColor"/></svg>`;
+// ---- the airport view: who comes and goes, the weather and the runways
+function drawField(s) {
+  const f = s.field;
+  if (seen(s) !== "airport" || !f) return put("field", "");
+  const w = f.weather, r = f.runways || {}, by = { traffic: "from the traffic", wind: "by the wind" }[r.by] || "";
+  const line = (p, way) => tap(p.hex, s.open, `${esc(p.name)}${kindPill(p.kind)}${signsOf(p)}`, num(has(p.distance) ? Math.round(p.distance * 10) / 10 : null, " mi"),
+    [p.place ? `${way} ${end(p.place)}` : "", esc(p.type || ""), [esc(p.phase || ""), p.heard ? HEARD : ""].filter(Boolean).join(", ")].filter(Boolean).join("<br>"));
+  const list = (title, rows, way, none) => `<h2>${title}</h2><div class="box">${rows.map(p => line(p, way)).join("") || `<div class="row"><span>${none}</span></div>`}</div>`;
+  const facts = [w && row(esc(w.words), esc(w.category || ""), esc([w.wind, w.visibility, w.ceiling].filter(Boolean).join(", "))),
+    (r.landing || []).length && row("Landing on", esc(r.landing.join(", ")), by), (r.leaving || []).length && row("Leaving from", esc(r.leaving.join(", ")), by),
+    ...(f.delays || []).map(x => `<div class="row"><span>${esc(x)}<small>From the FAA</small></span></div>`), f.ground ? row("On the ground", num(f.ground)) : ""].filter(Boolean).join("");
+  put("field", `<h2>${esc(f.name || f.code)}</h2>${f.problem ? `<div class="state bad" style="margin:0 0 10px"><b>${esc(f.problem)}</b></div>` : ""}${facts ? `<div class="box">${facts}</div>` : ""}
+    <small style="margin-top:8px">${HEARD} Received by radio. The rest come from the internet${f.source ? ` (${esc(f.source)})` : ""}.</small>`
+    + list("Arrivals", f.arrivals || [], "From", "No arrivals close by right now") + list("Departures", f.departures || [], "To", "No departures close by right now"));
+}
+
+// ---- the display: one tab for what it shows and how it looks
+const keys = { s: null, drawn: "", pane: "flights", part: "list", undo: null, fade: 0 };
+const VIEW = { list: "M6 9h34M6 17h34M6 25h34", radar: "M23 3a14 14 0 1 0 .01 0M23 17 33 7M23 10a7 7 0 1 0 .01 0", airport: "M7 28 31 5M17 30 41 7M12 23l3 3M18 17l3 3M24 11l3 3M8 9h9M36 24h6", airspace: "M4 24a19 7 0 1 0 38 0a19 7 0 1 0 -38 0M15 23V9M31 25V4M23 27V15", stats: "M6 30h34M11 30V18M19 30V8M27 30V13M35 30V22", surprise: "M23 4 26 13 35 16 26 19 23 28 20 19 11 16 20 13zM38 4v7M34.5 7.5h7M9 23v7M5.5 26.5h7", turns: "M9 14a15 11 0 0 1 27-3M37 4v8h-8M37 20a15 11 0 0 1-27 3M9 30v-8h8" };
+const key = (k, v, words, extra = "") => `<button data-key="${k}" data-value="${esc(v)}" aria-pressed="${String(keys.s.settings[k]) === v}">${extra}${esc(words)}</button>`;
+const SCOPE = { radar_seconds: ["Keep each aircraft", "After it was last heard", [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600]], radar_flights: ["Most aircraft shown", "Nearest first", [1, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100]] };
+const NUMBERS = { rows: ["Flights on screen at once", 1], page_seconds: ["Seconds before the next page", 5], radius_miles: ["Overhead means within, in miles", 1], lowest_altitude_feet: ["Hide aircraft below, in feet", 100] };
+const FRAME = { landscape: "M4 7h38v22H4z M4 25h38", "portrait-left": "M13 2h20v30H13z M29 2v30", "portrait-right": "M13 2h20v30H13z M17 2v30", "upside-down": "M4 7h38v22H4z M4 11h38" };
+const PANES = { flights: "Flights", options: "Style & options", all: "All views" };
+// The switches of each view, with words that fit under its name. Those of every view are under All views.
+const SWITCHES = { list: { weather: "Weather at the destination", new_pill: "New pill", kind_pill: "Commercial, private, military, police", signal_line: "Signal details" },
+  radar: { radar_map: "Map", radar_terrain: "Terrain", radar_trails: "Trails", radar_sweep: "Beam" }, airspace: { radar_map: "Map", radar_terrain: "Terrain", radar_trails: "Trails" }, airport: { radar_map: "Map", radar_terrain: "Terrain", radar_trails: "Trails" } };
+const seen = s => s.settings.view === "turns" ? "turns" : s.view || (s.settings.view === "surprise" ? "list" : s.settings.view);   // while a flight is followed, the display may show another view than the chosen one
+const picture = name => `<img src="/admin/styles/${name}.webp" alt="" loading="lazy">`;
+function limits(k) {
+  const classic = keys.s.settings.style === "classic";
+  return { rows: classic ? [1, keys.s.most] : keys.s.few, page_seconds: [0, 120], radius_miles: [1, 200], lowest_altitude_feet: [0, 40000] }[k];
+}
+const within = k => { const [low, high] = limits(k); return Math.min(high, Math.max(low, Number(keys.s.settings[k]))); };
+const group = (k, name = keys.s.choices[k].name, inside = () => "") => `<h2>${esc(name)}</h2><div class="three" role="group" aria-label="${esc(name)}">${Object.entries(keys.s.choices[k].values).map(([v, w]) => key(k, v, w, inside(v))).join("")}</div>`;
+const flip = (k, words) => `<label class="onoff">${esc(words)}<input type="checkbox" role="switch" data-flip="${k}"${keys.s.settings[k] === "on" ? " checked" : ""}></label>`;
+const counter = k => `<div class="step"><span>${SCOPE[k][0]}<small>${SCOPE[k][1]}</small></span><button data-count="-1" data-of="${k}" aria-label="Less">−</button><b>${esc(keys.s.settings[k])}${k === "radar_seconds" ? " s" : ""}</b><button data-count="1" data-of="${k}" aria-label="More">+</button></div>`;
+const number = k => `<div class="step"><span>${NUMBERS[k][0]}${k === "rows" && keys.s.settings.style === "classic" ? "<small>Above 8, each flight takes one line</small>" : k === "page_seconds" ? "<small>0 keeps the nearest flights on screen</small>" : ""}</span><button data-count="-1" data-of="${k}" aria-label="Less">−</button><b>${esc(within(k))}</b><button data-count="1" data-of="${k}" aria-label="More">+</button></div>`;
+const strip = (label, inner, extra = "") => `<h2>${esc(label)}</h2><div class="strip ${extra}" role="group" aria-label="${esc(label)}">${inner}</div>`;
+const choice = (attrs, on, words, inner) => `<button ${attrs} aria-pressed="${on}">${inner}${esc(words)}</button>`;
+function styleOf(part) {   // the style of one view, its colors, and a way to use it everywhere
+  const d = keys.s.settings, [name, styleKey, colorKey] = PARTS[part], style = worn(d, part), colors = tint(d, part);
+  const everyone = Object.keys(PARTS).every(p => worn(d, p) === (scoped(p) ? scopeStyle(style) : style));
+  return strip(`${name} style`, Object.entries(keys.s.choices[styleKey].values).filter(([v]) => v !== "match").map(([v, w]) => choice(`data-style="${v}" data-part="${part}"`, style === v, w, picture(sample(part, v)))).join(""), part === "list" ? "low" : "scopes")
+    + (everyone ? `<small>All views use this style.</small>` : `<button data-every="${part}">Use this style for all views</button>${style === "classic" ? "<small>The radar and 3D airspace have no Classic, so they would use the 1960s.</small>" : ""}`)
+    + (colorKey ? strip("Colors", keys.s.palettes[style].map((w, i) => choice(`data-colors="${i + 1}" data-part="${part}"`, colors === String(i + 1), w, picture(sample(part, style, i + 1)))).join(""), part === "list" ? "low" : "scopes") : "");
+}
+const switches = part => `<h2>Show</h2><div class="box">${Object.entries(SWITCHES[part]).filter(([k]) => !(part === "list" && keys.s.settings.style === "classic" && ["weather", "signal_line"].includes(k))).map(([k, w]) => flip(k, w)).join("")}</div>`;
+const OPTIONS = {
+  list(s, d) {
+    const classic = d.style === "classic";
+    return styleOf("list") + (classic ? "<small>The lower an aircraft flies, the lighter its row.</small>" : strip(s.choices.mode.name, Object.entries(s.choices.mode.values).map(([v, w]) => key("mode", v, w, picture(`${d.style}-${v === "casual" ? 1 : v}`))).join("")))
+      + group("order") + `<small>${d.order === "newest" ? "Each new flight comes in first and the others move over. The nearest one is marked." : "Pages turn, so every flight gets shown."}</small>` + group("show")
+      + `<h2>List</h2><div class="box">${["rows", ...(d.order === "nearest" ? ["page_seconds"] : []), ...(d.show === "overhead" ? ["radius_miles"] : []), "lowest_altitude_feet"].map(number).join("")}${counter("radar_seconds")}</div>` + switches("list");
+  },
+  scope(s, d, part) {
+    const unit = d.distance_unit, c = s.choices;
+    return styleOf(part) + `<h2>Range</h2><div class="three ranges" role="group" aria-label="Range, in ${esc(unit)}">${Object.entries(c.radar_range.values).sort(([a], [b]) => (a === "auto" ? 0 : Number(a)) - (b === "auto" ? 0 : Number(b))).map(([v, w]) => key("radar_range", v, v === "auto" ? w : `${w} ${unit}`)).join("")}</div>
+      <small>${d.radar_range === "auto" && s.range ? `Now ${esc(s.range)} ${esc(unit)} to the edge. ` : ""}${s.placed} aircraft with a position, ${s.unplaced} without.</small>`
+      + (part === "airspace" ? group("airspace_tilt") : "")
+      + switches(part) + group("radar_labels", "Labels") + `<h2>Aircraft</h2><div class="box">${Object.keys(SCOPE).map(counter).join("")}</div>`;
+  },
+  airport(s, d) {
+    const ours = s.my_airports || [], unit = d.distance_unit;
+    return (ours.length > 1 ? `<h2>Which airport</h2><div class="chips" role="group" aria-label="Which airport">${ours.map((a, i) => key("airport_shown", String(i + 1), a.code)).join("")}</div>` : "")
+      + `<h2>How much around it</h2><div class="three" role="group" aria-label="How much around it, in ${esc(unit)}">${Object.entries(s.choices.airport_range.values).sort(([a], [b]) => a - b).map(([r, w]) => key("airport_range", r, r === "2" ? w : `${r} ${unit}`)).join("")}</div>`
+      + switches("airport") + group("radar_labels", "Labels") + group("mode") + "<small>The flight list uses the same amount of detail. The airport always has an up-to-date style.</small>";
+  },
+  stats: () => styleOf("stats"),
+};
+OPTIONS.radar = OPTIONS.airspace = OPTIONS.scope;
+function forAll(s, d) {
+  return `<h2>Memories</h2><div class="box">${s.looks.map((m, i) => `<div class="memory"><b>${i + 1}</b>${m ? `${four(m)}<small>${esc(styleNames(m))}</small>` : "<small>Empty</small>"}<span class="keys">${m ? `<button data-memory="${i}" aria-label="Use memory ${i + 1}">Use</button>` : ""}<button data-keep="${i}" aria-label="${m ? "Replace" : "Save in"} memory ${i + 1}">${m ? "Replace" : "Save here"}</button></span></div>`).join("")}</div><small>Each keeps the style, colors and detail that all views have now.</small>`
+    + group("light") + `<h2>Show</h2><div class="box">${flip("radio_signs", "Live radio signs")}${flip("homebound", "My airports' flights")}${flip("status_panel", "Panel along the bottom")}</div>`
+    + (d.status_panel === "on" ? group("qr_codes") + "<small>Taking turns: a minute without a code, then half a minute for each.</small>" : "")
+    + `<h2>Units</h2><div class="box">${flip("unit_turns", "Switch between two units")}</div><small>Every 10 seconds the numbers of the flights change between miles and kilometers, feet and meters, knots and mph. The ones you choose here come first. Rings and scales keep them.</small>`
+    + ["distance_unit", "altitude_unit", "speed_unit", ...(d.style === "classic" ? [] : ["temperature_unit"]), "clock_hours"].map(k => group(k)).join("")
+    + group("screen", "How the screen hangs", v => `<svg viewBox="0 0 46 34" aria-hidden="true"><path d="${FRAME[v]}" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>`);
+}
+function drawKeys(s) {
+  keys.s = s;
+  const d = s.settings, v = seen(s), ours = s.my_airports || [], part = v === "turns" ? keys.part : v;
+  const mark = JSON.stringify([d, s.surprise, s.looks, s.view, s.range, s.page, s.pages, s.placed, s.unplaced, s.logbook, ours, keys.pane, keys.part]);
+  if (keys.undo && Object.entries(keys.undo.now).some(([k, w]) => String(d[k]) !== String(w))) forgetUndo();   // changed elsewhere since: Undo must not touch that
+  if (mark === keys.drawn) return;   // drawn again only when something changed, so a press is never lost
+  keys.drawn = mark;
+  const at = document.activeElement?.closest?.(".knobs button, .knobs input, #panes button") && { ...document.activeElement.dataset };
+  const strips = [...document.querySelectorAll("#knobs .strip")].map(e => [e.getAttribute("aria-label"), e.scrollLeft]);
+  $("keys").innerHTML = (s.logbook ? `<div class="state"><b>The display is showing the logbook</b><button class="go" data-live>Back to live flights</button></div>` : "")
+    + `<h2>On the display</h2><div class="views" role="group" aria-label="On the display">${Object.entries(s.choices.view.values).map(([v, w]) => key("view", v, w, `<svg viewBox="0 0 46 34" aria-hidden="true"><path d="${VIEW[v]}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`)).join("")}</div>`
+    + (d.view === "turns" ? "<small>Flight list, radar and 3D airspace, for a minute each.</small>" : "")
+    + (d.view === "surprise" ? `<div class="state"><b>${esc(s.surprise ? s.surprise.words : "Picking something new")}</b><div>A new view, style and colors every ${esc(s.choices.surprise_minutes.values[d.surprise_minutes])}. Your own choices are kept for later.</div><div class="pair"><button data-another>Something else</button><button data-stay${s.surprise ? "" : " disabled"}>Keep this look</button></div></div>` : "")
+    + (v === "airport" && !ours.length ? `<div class="state"><b>Add an airport first</b><div>The airport view shows the airports on your list.</div><button data-go="Settings">Add one in Settings</button></div>` : "");
+  $("panes").innerHTML = Object.entries(PANES).map(([p, w]) => `<button data-pane="${p}" aria-pressed="${p === keys.pane}">${esc(w)}</button>`).join("");
+  $("flights").hidden = keys.pane !== "flights"; $("knobs").hidden = keys.pane === "flights";
+  $("paging").innerHTML = v === "list" && s.pages > 1 ? `<h2>Page ${s.page} of ${s.pages}</h2><div class="pair"><button data-page="back">Previous page</button><button data-page="next">Next page</button></div>` : "";
+  $("knobs").innerHTML = keys.pane === "flights" ? "" : keys.pane === "all" ? forAll(s, d)
+    : d.view === "surprise" ? group("surprise_minutes") + "<small>The display waits while someone looks at a flight, the logbook or a replay. To set the look yourself, choose a view above, or keep the one you see.</small>"
+    : (v === "turns" ? `<h2>Options of</h2><div class="three" role="group" aria-label="Options of">${["list", "radar", "airspace"].map(p => `<button data-which="${p}" aria-pressed="${p === part}">${PARTS[p][0]}</button>`).join("")}</div>` : "") + OPTIONS[part](s, d, part);
+  document.querySelectorAll("#knobs .strip").forEach(e => {
+    const was = strips.find(([n]) => n === e.getAttribute("aria-label")), on = e.querySelector("[aria-pressed=true]");
+    e.scrollLeft = was ? was[1] : on ? on.offsetLeft - e.offsetLeft - (e.clientWidth - on.offsetWidth) / 2 : 0;   // the first time, the chosen one is in sight
+  });
+  if (at) [...document.querySelectorAll(".knobs button, .knobs input, #panes button")].find(b => JSON.stringify({ ...b.dataset }) === JSON.stringify(at))?.focus({ preventScroll: true });
+}
+// ---- every tap works at once, and the last one can be taken back
+let queue = Promise.resolve(), waiting = 0;
+function forgetUndo() { clearTimeout(keys.fade); keys.undo = null; $("undo").hidden = true; }
+function send(wanted, words) {   // words: what the bar with Undo says. Without them there is no way back, because this is the way back
+  const s = keys.s, moved = Object.keys(wanted).filter(k => String(s.settings[k]) !== String(wanted[k]));
+  forgetUndo();
+  if (words && moved.length) {
+    keys.undo = { before: Object.fromEntries(moved.map(k => [k, s.settings[k]])), now: Object.fromEntries(moved.map(k => [k, wanted[k]])) };
+    $("did").textContent = words; $("undo").hidden = false; keys.fade = setTimeout(forgetUndo, 20000);
+  }
+  waiting++; latest++;   // an answer that is on its way does not know about this tap
+  drawKeys({ ...s, settings: { ...s.settings, ...wanted }, ...(wanted.view && !["turns", "surprise"].includes(wanted.view) ? { view: wanted.view } : {}), ...(wanted.radar_range && wanted.radar_range !== "auto" ? { range: Number(wanted.radar_range) } : {}) });
+  if (wanted.view) drawField(keys.s);
+  queue = queue.then(() => api("settings", wanted)).catch(x => { forgetUndo(); if (x.message !== "pair") toast(x.message); }).then(() => { if (!--waiting && tab === "Display" && $("pair").hidden) refresh(); });
+}
+$("undoit").onclick = () => { const u = keys.undo; if (u) send(u.before); };
+async function keepLook(i) {
+  if (keys.s.looks[i] && !confirm(`Replace what memory ${i + 1} holds?`)) return;
+  const now = settle({ ...keys.s.settings, ...(keys.s.settings.view === "surprise" && keys.s.surprise ? keys.s.surprise.look : {}) });   // what is seen, also when it is a surprise
+  try { const { looks } = await api("look", { slot: i + 1, look: Object.fromEntries([...Object.values(PARTS).flatMap(p => p.slice(1)), "mode"].map(k => [k, now[k]])) }); toast(`Saved in memory ${i + 1}`); drawKeys({ ...keys.s, looks }); } catch (x) { toast(x.message); }
+}
+$("panes").onclick = e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  keys.pane = b.dataset.pane; drawKeys(keys.s);
+  const top = $("panes").offsetTop; if (scrollY > top) scrollTo(0, top);   // the new part begins at its beginning
+};
+$("keys").onclick = $("knobs").onclick = $("paging").onclick = e => {
+  const b = e.target.closest("button"), s = keys.s;
+  if (!b) return;
+  const { key: k, value, page, count, of, memory, keep, go, which, style, colors, part, every } = b.dataset, d = s.settings, name = k && s.choices[k].name;
+  if (go) return open(go);
+  if (which) { keys.part = which; return drawKeys(s); }
+  if (memory) return send({ ...s.looks[memory], ...(d.view === "surprise" ? { view: seen(s) } : {}) }, `Memory ${Number(memory) + 1} is on the display`);
+  if (keep) return keepLook(Number(keep));
+  if (style || colors) {   // the other views keep what they show, also those that followed the flight list
+    const [words, styleKey, colorKey] = PARTS[part], now = settle({ ...d }), own = Object.fromEntries(["radar_style", "airspace_style", "stats_style", "stats_palette"].map(x => [x, now[x]]));
+    return send({ ...own, ...(style ? { [styleKey]: style, ...(colorKey ? { [colorKey]: "1" } : {}) } : { [colorKey]: colors }) }, `${words}: ${style ? s.choices[styleKey].values[style] : s.palettes[worn(d, part)][colors - 1]}`);
+  }
+  if (every) { const now = worn(d, every); return send(everywhere(now, scoped(every) ? "1" : tint(d, every)), `All views: ${s.choices.style.values[now]}`); }
+  if (count) {   // the next step up or down from wherever it is now
+    let next;
+    if (SCOPE[of]) { const steps = SCOPE[of][2], at = Number(d[of]); next = count > 0 ? steps.find(n => n > at) : steps.findLast(n => n < at); }
+    else { const [low, high] = limits(of); next = Math.min(high, Math.max(low, within(of) + count * NUMBERS[of][1])); }
+    if (has(next) && next !== Number(d[of])) send({ [of]: next }, `${(SCOPE[of] || NUMBERS[of])[0]}: ${next.toLocaleString()}`);
+  } else if (k) send({ [k]: value }, k === "view" ? (value === "turns" ? "The views take turns" : value === "surprise" ? "Surprise me is on" : `${s.choices.view.values[value]} is on the display`) : `${name}: ${s.choices[k].values[value]}`);
+  else if ("another" in b.dataset) api("surprise", {}).then(() => refresh(), x => toast(x.message));
+  else if ("stay" in b.dataset) {   // the other views keep their styles
+    const { radar_style, airspace_style, stats_style, stats_palette } = settle({ ...d });
+    send({ radar_style, airspace_style, stats_style, stats_palette, ...s.surprise.look }, `This look stays: ${s.surprise.words}`);
+  }
+  else if (page) api("page", { back: page === "back" }).then(() => setTimeout(refresh, 900), x => toast(x.message));
+  else if ("live" in b.dataset) api("screen", { live: true }).then(refresh, x => toast(x.message));
+};
+$("knobs").onchange = e => { const k = e.target.dataset.flip; if (k) send({ [k]: e.target.checked ? "on" : "off" }, `${e.target.parentElement.textContent}: ${e.target.checked ? "on" : "off"}`); };
+
+const draw = {
+  Logbook: drawLog,
+  Display(s) {
+    if (waiting) return;   // a tap is on its way to the board: this answer may be older
+    drawKeys(s); drawFollow();
+    const words = { starting: "Starting up", settings: "The board needs your location", no_data: "No aircraft data yet" }[s.status];
+    const list = s.rows.filter(Boolean);
+    if (Date.now() - tray.press < 1500) return;   // a finger is on the list: drawing it again now would lose the tap
+    drawAlert(s.alert); drawPast(s); drawChase(s.follow); drawField(s);
+    const at = document.activeElement?.dataset?.flight;
+    $("nowlist").innerHTML = (words ? `<div class="state bad"><b>${words}</b><div>${esc(s.problem || (s.status === "settings" ? "Enter it under Settings." : s.status === "no_data" ? "See Radio for the reason." : ""))}</div></div>` : "")
+      + `<h2>${s.view === "list" ? "On the display now" : "In the flight list"}</h2><small>Tap a flight to see everything about it, here and on the display.</small><div class="box">${list.map(p => tap(p.hex, s.open,
+        `${esc(p.airline || "Private flight")} <span style="white-space:nowrap">${esc(p.flight)}</span>${p.new ? NEW : ""}${kindPill(p.kind)}${signsOf(p)}`,
+        num(p.distance === null ? null : Math.round(p.distance * 10) / 10, " mi"),
+        `${esc(p.type_name || "Type not known")}<br>${p.route ? `${end(p.route.origin)} to ${end(p.route.destination)}<br>` : p.airport ? `${p.airport.way === "to" ? "Landing at" : "Took off from"} <b class="home">${esc(p.airport.code)}</b><br>` : ""}${num(p.altitude, " ft")}, ${num(p.speed === null ? null : Math.round(p.speed), " kt")}`)).join("")
+        || `<div class="row"><span>No flight listed right now</span></div>`}</div>`
+      + (s.others.length ? `<h2>${s.view === "list" ? "Also heard" : "Others heard"}</h2><div class="box">${[...s.others].sort((a, b) => a.distance - b.distance).map(t => tap(t.hex, s.open, `${esc(t.name)}${kindPill(t.kind)}${signsOf(t)}`, num(Math.round(t.distance * 10) / 10, " mi"), esc(t.type || "Type not known"))).join("")}</div>` : "");
+    if (at) document.querySelector(`#nowlist [data-flight="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+  },
+  Radio(r) {
+    const cols = Object.entries(r.periods), line = (name, key, unit = "") => cols.some(([, p]) => has(p[key])) ? `<tr><td>${name}</td>${cols.map(([, p]) => `<td>${num(p[key], unit)}</td>`).join("")}</tr>` : "";
+    const good = r.live && !r.advice.length, five = r.periods["5 min"];
+    const gap = has(five.signal_db) && has(five.noise_db) ? Math.round((five.signal_db - five.noise_db) * 10) / 10 : null;
+    $("Radio").innerHTML = `<div class="state ${good ? "" : "bad"}"><b>${good ? "Radio is working well" : r.live ? "Radio is working, with a problem" : "Radio is not working yet"}</b>${r.advice.length ? `<ul>${r.advice.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>
+      <h2>Right now</h2><div class="tiles">${tile("Messages", r.rate_now, "/s")}${tile("Aircraft heard", r.aircraft, "")}${tile("With a position", r.with_position, "")}${tile("Farthest now", r.farthest_now, "mi")}</div>
+      <h2>Messages per second</h2><div class="box pad">${chart(r.history, "rate", "/s", "Messages per second")}</div>
+      <h2>Aircraft heard</h2><div class="box pad">${chart(r.history, "aircraft", "", "Aircraft heard")}</div>
+      <h2>Reach by direction</h2><div class="box pad">${compass(r.reach)}<small>Farthest aircraft heard each way in the last ${span(r.since_s)}. A short side usually means something blocks the antenna.</small></div>
+      <h2>Signal strength of each aircraft</h2><div class="box">${levels(r.levels)}</div><small>Closer to 0 is stronger. A few above −3 dB is fine.</small>
+      <h2>Signal quality</h2><div class="box">
+        ${row("Average signal", num(five.signal_db, " dB"), "Last 5 minutes")}${row("Background noise", num(five.noise_db, " dB"), "Lower is better")}
+        ${row("Signal above noise", num(gap, " dB"), "Higher is better")}${row("Strongest signal", num(five.peak_db, " dB"))}
+        ${row("Too strong", num(five.strong_percent, "%"), "Best below 5%. Higher means the gain is too high.")}</div>
+      <h2>Counts over time</h2><div class="box"><table><tr><th></th>${cols.map(([n]) => `<th>${n}</th>`).join("")}</tr>
+        ${line("Messages /s", "messages_per_second")}${line("Signal, dB", "signal_db")}${line("Noise, dB", "noise_db")}${line("Too strong, %", "strong_percent")}${line("Repaired, %", "repaired_percent")}${line("Unreadable, %", "bad_percent")}
+        ${line("Positions", "positions")}${line("Bad positions", "positions_rejected")}${line("Aircraft seen", "tracks")}${line("Heard once", "single_message_tracks")}${line("Data dropped", "dropped")}${line("Data lost", "lost")}${line("Decoder load, %", "cpu_percent")}</table></div>
+      <small>Most bursts of noise look like messages at first, so a high unreadable share is normal.</small>
+      <h2>Receiver</h2><div class="box">${r.feeder ? row("Address", esc(earName(r.feeder)), "Chosen under Settings") : row("Dongle", esc(r.dongle || "Not found"))}${row("Decoder", { active: "Running", activating: "Starting", failed: "Stopped with an error", inactive: "Not running" }[r.decoder] || "Not known", esc(r.version || ""))}
+        ${row("Frequency", num(r.frequency_mhz, " MHz"))}${row("Gain setting", esc(r.gain || "Not known"), has(r.gain_db) ? `Now ${num(r.gain_db, " dB")}` : "")}
+        ${has(r.frequency_error_ppm) ? row("Frequency error", num(r.frequency_error_ppm, " ppm")) : ""}${row("Last data", has(r.data_age_s) ? num(r.data_age_s, " s ago") : "None yet")}</div>
+      <h2>Aircraft, strongest first</h2><small>Tap one for its details.</small><div class="box"><table><tr><th>Flight</th><th>dB</th><th>Miles</th><th>Feet</th><th>Heard</th></tr>
+        ${r.planes.map(p => `<tr${/^[0-9a-f]{6}$/i.test(p.hex) ? ` data-flight="${esc(p.hex.toUpperCase())}"><td><button class="named" aria-haspopup="dialog">${esc(p.name)}</button></td>` : `><td>${esc(p.name)}</td>`}<td>${num(p.signal_db)}</td><td>${num(p.miles)}</td><td>${p.altitude === "ground" ? "Ground" : num(p.altitude)}</td><td>${num(p.seen_s, " s")}</td></tr>`).join("") || `<tr><td colspan="5">None right now</td></tr>`}</table></div>`;
+  },
+  Settings(s) {
+    drawAirports(s); drawReceivers(s); drawPlans(s.plans);
+    if (filled) return;   // never overwrite what someone is typing
+    const zones = new Set([["New York (Eastern)", "America/New_York"], ["Chicago (Central)", "America/Chicago"], ["Denver (Mountain)", "America/Denver"], ["Phoenix", "America/Phoenix"], ["Los Angeles (Pacific)", "America/Los_Angeles"], ["Anchorage", "America/Anchorage"], ["Honolulu", "Pacific/Honolulu"]].map(z => z.join("|")));
+    if (s.timezone && ![...zones].some(z => z.endsWith("|" + s.timezone))) zones.add(`${s.timezone}|${s.timezone}`);
+    $("timezone").innerHTML = (s.timezone ? "" : `<option value="">Use the Pi's own setting</option>`) + [...zones].map(z => { const [n, v] = z.split("|"); return `<option value="${esc(v)}"${v === s.timezone ? " selected" : ""}>${esc(n)}</option>`; }).join("");
+    ["latitude", "longitude"].forEach(k => { $(k).value = s[k] ?? ""; });
+    $("replay-hours").value = String(s.replay_hours ?? 24);
+    filled = true;
+  },
+  System(s) {
+    const p = s.power;
+    $("sys").innerHTML = (s.setup ? `<div class="state"><b>First-time setup is running</b><div>${esc(s.setup)}</div></div>` : "")
+      + `<h2>Raspberry Pi</h2><div class="box">${row("Model", esc(s.model || "Not a Pi"))}${row("Temperature", num(s.temperature_c, " °C"), "Fine below 80 °C")}
+        ${row("Power supply", !p ? "Not known" : p.now.length ? esc(p.now.join(", ")) : "Good", p && !p.now.length && p.since_start.length ? `Earlier: ${esc(p.since_start.join(", "))}` : "")}
+        ${row("Busy", num(Math.round(s.load[0] / s.cores * 100), "%"), "Last minute")}${row("Free memory", has(s.memory_mb) ? `${num(s.memory_free_mb)} of ${num(s.memory_mb)} MB` : "–")}${row("Free space", num(s.disk_free_gb, " GB"))}
+        ${row("Running for", has(s.uptime_s) ? span(s.uptime_s) : "–")}${row("Clock", esc(s.time))}</div>
+        <h2>Network</h2><div class="box">${row("Name", esc(s.name))}${row("Number", esc(s.number || "Not connected"))}${row("Paired phones", num(s.phones))}</div>`;
+    document.querySelectorAll("[data-do]").forEach(b => { b.hidden = !s.can_power; });
+    put("practice", `<h2>Practice alert</h2><small>Shows on the nearest flight, for a minute, what the display does when an aircraft reports an emergency. Nothing is recorded.</small><button data-drill="${s.practice ? "end" : ""}">${s.practice ? "End practice alert" : "Start a practice alert"}</button>`);
+    const u = s.update;
+    $("sys").insertAdjacentHTML("beforeend", `<h2>Version</h2><div class="box">${row("Installed", esc(s.version), u.installed ? `Since ${esc(when(u.installed))}` : "")}
+      ${row("Last check", u.checked ? esc(when(u.checked)) : "Not yet", esc(u.message || ""))}${row("New versions", s.auto_update ? "Install by themselves" : "Wait for you")}</div>`);
+    if (s.codes.admin) $("sys").insertAdjacentHTML("beforeend", `<h2>Open on another phone</h2><div class="box pad codes">${[["live", "Live view"], ["admin", "Admin"]].map(([k, n]) => `<a href="${esc(s.codes[k].link)}">${s.codes[k].code}<b>${n}</b></a>`).join("")}</div><small>Works on your home network. Admin asks that phone for the code on the display.</small>`);
+    $("sys").insertAdjacentHTML("beforeend", `<h2>Sign in with SSH</h2>` + (s.ssh
+      ? `<div class="box pad ssh"><a href="${esc(s.ssh.link)}">${s.ssh.code}</a><div>Scan with a phone or tablet that has an SSH app, or tap the code on this one. From a computer, type:<p><code>${esc(s.ssh.command)}</code></p><small>Works on your home network. It asks for the Pi's own password or key, which this page never sees.</small></div></div>`
+      : `<div class="box pad"><small>The SSH code appears here on a Raspberry Pi with SSH turned on and a user account. Both are chosen in Raspberry Pi Imager when the card is written.</small></div>`));
+    $("auto").hidden = !s.can_power;
+    $("auto").textContent = s.auto_update ? "Stop installing new versions by itself" : "Install new versions by itself";
+    $("auto").onclick = () => api("settings", { auto_update: s.auto_update ? "off" : "on" }).then(refresh, x => toast(x.message));
+  }
+};
+
+TABS.forEach(t => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => open(t); $("nav").append(b); });
+let typing;
+$("words").oninput = () => { clearTimeout(typing); typing = setTimeout(reload, 300); };
+$("sort").onchange = $("use").onchange = $("only_new").onchange = reload;
+$("tostats").onclick = async () => { try { await api("settings", { view: "stats" }); toast("The display is showing the stats. The Display tab changes it back."); refresh(); } catch (x) { toast(x.message); } };
+$("tv").onclick = () => screen(wantedList(0), "The main screen is showing the logbook");
+$("logmore").onclick = async () => {
+  const wanted = String(query());
+  try { const s = await api("logbook?" + query({ offset: book.rows.length })); if (String(query()) !== wanted) return; book.rows = book.rows.concat(s.rows); refresh(); } catch (x) { toast(x.message); }
+};
+$("Logbook").onclick = e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.view) { book.view = b.dataset.view; reload(); $("loglist").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  else if (b.dataset.id) { book.id = b.dataset.id; scrollTo(0, 0); refresh(); }
+  else if ("back" in b.dataset) { book.id = null; refresh(); }
+  else if ("one" in b.dataset) screen({ view: book.view, id: book.id }, "Now on the main screen");
+  else if ("live" in b.dataset) screen({ live: true }, "The main screen is back to live flights");
+  else if (b.dataset.turn && book.screen) screen({ ...book.screen, offset: Math.max(0, book.screen.offset + 8 * b.dataset.turn) }, "Page turned");
+};
+$("pairform").onsubmit = async e => {
+  e.preventDefault();
+  try { await api("pair", { code: $("code").value }); $("code").value = ""; open("Display"); } catch (x) { toast(x.message); }
+};
+$("ask").onclick = () => api("code", {}).then(() => toast("Look at the display"), x => toast(x.message));
+const save = (form, keys) => {
+  $(form).onsubmit = async e => {
+    e.preventDefault();
+    const wanted = {};
+    keys.forEach(k => { if ($(k).value !== "") wanted[k] = $(k).value; });
+    try { await api("settings", wanted); toast("Saved. The display is updating."); } catch (x) { toast(x.message); }
+  };
+};
+// ---- new versions: one tap checks, downloads, tests and installs. The page then follows along until it is done.
+let mine = null, asked = null;   // the version this page came with, and when the button was pressed
+async function upgrade() {
+  clearTimeout(watching);
+  let s;
+  try { s = await api("update"); } catch (x) {
+    if (x.message !== "pair" && (asked || !$("updating").hidden)) { $("updating").textContent = "The board is restarting. This page reconnects by itself."; watching = setTimeout(upgrade, 4000); }
+    return;
+  }
+  const u = s.update, busy = u.state === "working";
+  if (mine && s.version !== mine) return location.reload();   // the new version brings its own page
+  mine = s.version;
+  if (asked && !busy && u.checked !== asked.before) { asked = null; toast(u.message); }
+  if (asked && !busy && Date.now() - asked.at > 120000) { asked = null; toast("The check did not start. Restart the board under System, then try again."); }
+  $("update").hidden = !s.can_power; $("update").disabled = !!asked || busy;
+  $("update").textContent = busy ? "Updating" : asked ? "Checking" : u.state === "ready" ? `Install version ${u.latest}` : "Update the software";
+  $("updating").hidden = !s.can_power;
+  $("updating").textContent = busy ? `${u.message} This takes a few minutes. The display keeps working, then restarts once.` : asked ? "Looking for a new version."
+    : `Version ${s.version}. ${u.checked ? u.message : "Not checked yet."}`;
+  if (asked || busy) watching = setTimeout(upgrade, 4000);
+}
+$("update").onclick = async () => {
+  try {
+    const { update } = await api("update");
+    await api("action", { do: "update" });
+    asked = { before: update.checked, at: Date.now() }; upgrade();
+  } catch (x) { toast(x.message); }
+};
+// ---- update location
+const locate = show => { $("locate").hidden = !show; $("places").innerHTML = ""; if (show) { scrollTo(0, 0); $("address").focus(); } };
+async function moveTo(latitude, longitude) {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;   // a new board takes the phone's time zone too
+    const all = (await api("settings")).timezone || !zone ? {} : { timezone: zone };
+    await api("settings", { latitude, longitude, ...all }).catch(() => api("settings", { latitude, longitude }));
+    filled = false; locate(false); toast("Location saved. The display is updating."); refresh(); } catch (x) { toast(x.message); }
+}
+$("where").onclick = () => locate($("locate").hidden);
+$("nowhere").onclick = () => locate(false);
+$("numbers").onclick = () => { locate(false); open("Settings"); $("latitude").focus(); };
+$("locate").onsubmit = async e => {
+  e.preventDefault();
+  $("places").innerHTML = "<p>Looking</p>";
+  try {
+    const { places } = await api("place", { address: $("address").value });
+    $("places").innerHTML = places.map((p, i) => `<button type="button" data-place="${i}">${esc(p.name)}<small>${esc(p.latitude)}, ${esc(p.longitude)}</small></button>`).join("") || "<p>Nothing found. Try adding the town or state.</p>";
+    $("places").onclick = ev => { const b = ev.target.closest("[data-place]"); if (b) moveTo(places[b.dataset.place].latitude, places[b.dataset.place].longitude); };
+  } catch (x) { $("places").innerHTML = ""; toast(x.message); }
+};
+// Browsers share a device's position only with secure pages, so on home Wi-Fi this usually stays hidden.
+$("here").hidden = !(isSecureContext && navigator.geolocation);
+$("here").onclick = () => navigator.geolocation.getCurrentPosition(
+  p => moveTo(p.coords.latitude.toFixed(4), p.coords.longitude.toFixed(4)), () => toast("This device did not share its location."));
+// ---- the owner's airports. Every change is kept at once.
+let ports = [];
+function drawAirports(s) {
+  ports = (s.airports || "").split(", ").filter(Boolean);
+  const known = Object.fromEntries((s.airport_list || []).map(a => [a.code, a]));
+  $("airports").innerHTML = ports.map((c, i) => {
+    const a = known[c] || {}, words = { found: esc(a.name), unknown: "Not found. Check it, or use the four-letter code." }[a.state] || "Looking it up";
+    return `<div class="row"><span><b>${esc(c)}</b>${i ? "" : ` <span class="pill">Home</span>`}<small>${words}</small></span><span class="moves">${i ? `<button type="button" data-first="${esc(c)}">Make home</button>` : ""}<button type="button" data-drop="${esc(c)}" aria-label="Remove ${esc(c)}">Remove</button></span></div>`;
+  }).join("") || `<div class="row"><span>None yet</span></div>`;
+  if (s.airport_list && s.airport_list.some(a => a.state === "looking")) { clearTimeout(looking); looking = setTimeout(() => tab === "Settings" && refresh(), 1200); }
+}
+let looking;
+async function keepAirports(list, words) {
+  try { await api("settings", { airports: list.join(", ") }); toast(words); refresh(); return true; } catch (x) { toast(x.message); }
+}
+$("fields").onsubmit = async e => {
+  e.preventDefault();
+  const code = $("airport").value.trim().toUpperCase();
+  if (!code) return;
+  if (ports.includes(code)) return toast(`${code} is already on the list`);
+  if (await keepAirports([...ports, code], `${code} is on your list`)) $("airport").value = "";
+};
+$("airports").onclick = e => {
+  const b = e.target.closest("button"), code = b && (b.dataset.first || b.dataset.drop), others = ports.filter(c => c !== code);
+  if (!b) return;
+  if (b.dataset.first) keepAirports([code, ...others], `${code} is your home airport`); else keepAirports(others, `${code} is off your list`);
+};
+// ---- filed flight plans
+function drawPlans(p) {
+  $("plans-now").innerHTML = row("Key", p.key ? "Saved" : "None", p.problem ? esc(p.problem) : "") + (p.key ? row("Lookups this month", `${num(p.used)} of ${num(p.limit)}`) : "");
+  $("plans-drop").hidden = !p.key;
+  if (document.activeElement !== $("plans-limit")) $("plans-limit").value = p.limit;
+  $("plans-key").placeholder = p.key ? "Type a new one to replace it" : "";
+}
+const keepPlans = async (body, words) => { try { const { plans } = await api("plans", body); $("plans-key").value = ""; document.activeElement?.blur(); drawPlans(plans); toast(words); } catch (x) { toast(x.message); } };
+$("plans").onsubmit = e => { e.preventDefault(); const key = $("plans-key").value.trim(); keepPlans({ limit: $("plans-limit").value, ...(key ? { key } : {}) }, "Saved. Open a flight on the Display tab to try it."); };
+$("keep-tracks").onsubmit = e => e.preventDefault();
+$("replay-hours").onchange = async e => { try { await api("settings", { replay_hours: e.target.value }); toast("Saved"); } catch (x) { toast(x.message); filled = false; refresh(); } };
+$("plans-drop").onclick = () => keepPlans({ key: "" }, "The key is removed");
+// ---- which receiver the board listens to
+const ears = { now: "", placed: false, found: null };
+const earName = a => a === "" ? "The radio in this Pi" : a === "here" ? "Already running on this Pi" : a;
+function drawReceivers(s) {
+  if (s) { ears.now = s.receiver || ""; ears.placed = has(s.latitude); }
+  const others = (ears.found || []).filter(r => r.address !== ears.now);
+  $("receivers").innerHTML = `<div class="row"><span><b>${esc(earName(ears.now))}</b> <span class="pill">In use</span></span><span class="moves">${ears.now ? `<button type="button" data-ear="">Use own radio</button>` : ""}</span></div>`
+    + others.map(r => `<div class="row"><span><b>${esc(r.name || earName(r.address))}</b><small>${r.name && r.address !== "here" ? esc(r.address) + ", " : ""}${r.fresh ? `hears ${num(r.aircraft)} aircraft` : "its data is old"}</small></span><span class="moves"><button type="button" data-ear="${esc(r.address)}">Use</button></span></div>`).join("")
+    + (ears.found && !others.length ? `<div class="row"><span>No other receiver found<small>Check that it is on and on the same network, or type its address.</small></span></div>` : "");
+}
+async function listen(r) {
+  const wanted = { receiver: r.address };
+  if (!ears.placed && has(r.latitude)) Object.assign(wanted, { latitude: r.latitude, longitude: r.longitude });   // the board has none yet
+  try {
+    await api("settings", wanted);
+    toast(r.address ? `Listening to ${esc(r.name || earName(r.address))}${wanted.latitude ? ", at its location" : ""}` : "Listening to the radio in this Pi"); filled = false; refresh();
+  } catch (x) { toast(x.message); }
+}
+$("receivers").onclick = e => {
+  const b = e.target.closest("[data-ear]");
+  if (b) listen((ears.found || []).find(r => r.address === b.dataset.ear) || { address: b.dataset.ear });
+};
+$("seek").onclick = async () => {
+  $("seek").disabled = true; $("seek").textContent = "Looking. This takes a few seconds.";
+  try { ears.found = (await api("receivers", {})).receivers; drawReceivers(); } catch (x) { toast(x.message); }
+  $("seek").disabled = false; $("seek").textContent = "Look for a receiver at home";
+};
+$("feeder").onsubmit = async e => {
+  e.preventDefault();
+  const address = $("receiver").value.trim();
+  if (!address) return;
+  toast("Checking that address");
+  try { await listen((await api("receivers", { address })).receivers[0]); $("receiver").value = ""; } catch (x) { toast(x.message); }
+};
+save("place", ["latitude", "longitude"]);
+save("view", ["timezone"]);
+document.querySelectorAll("[data-do]").forEach(b => {
+  b.onclick = async () => {
+    if (b.dataset.ask && !confirm(b.dataset.ask)) return;
+    try { await api("action", { do: b.dataset.do }); toast("Done. This page reconnects by itself."); } catch (x) { toast(x.message); }
+  };
+});
+$("forget").onclick = async () => {
+  if (!confirm("Forget every paired phone, including this one? Each needs a new code from the display.")) return;
+  try { await api("forget", {}); refresh(); } catch (x) { toast(x.message); }
+};
+api("remote").then(() => open("Display"), x => { if (x.message !== "pair") { $("sub").textContent = "The board is not answering. Trying again."; setTimeout(() => location.reload(), 4000); } });
+</script>
+</body>
+</html>

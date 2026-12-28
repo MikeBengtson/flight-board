@@ -1,0 +1,47 @@
+# Flight board settings. The installer copies this to config.toml; edit that copy.
+
+[location]
+# Where "overhead" is measured from. Right-click your house in any online map to get the two numbers,
+# or leave these out and use Update location on the admin page.
+# lat = 33.6407
+# lon = -84.4277
+
+[airports]
+watch = ""            # your home airport first, then others nearby, such as "ATL, PDK". Their codes stand out.
+
+[board]
+rows = 6              # flights on screen at once, 1 to 16. The decade styles show 3 to 5.
+page_seconds = 15     # when there are more flights, how long each page stays with order = "nearest". 0 never turns the page.
+radius_mi = 12        # how far away still counts as overhead, for [look] show = "overhead"
+min_altitude_ft = 500 # hides aircraft on the ground
+max_altitude_ft = 60000
+
+[look]
+# The Display tab of the admin page changes all of these. style is classic, or 1960s to 2020s.
+style = "classic"
+order = "newest"      # new flights come in first. "nearest" sorts by distance and turns pages.
+show = "all"          # "all" lists everything heard. "overhead" keeps to radius_mi.
+
+[data]
+# "auto"     your antenna, falling back to online data if the receiver stops
+# "receiver" your antenna only
+# "online"   no antenna needed
+# "demo"     made-up flights, for trying the screen out
+source = "receiver"
+receiver = "/run/readsb/aircraft.json"   # a file, or an http:// address on your network
+routes = true         # look up where flights are coming from and going to (needs internet)
+
+[radar]
+keep_s = 30           # an aircraft stays on the flight list, radar and 3D airspace this long after it was last heard, 5 to 600
+flights = 25          # at most this many are drawn, nearest first, 1 to 100
+
+[updates]
+auto = true           # install new versions by itself, within about 15 minutes
+from = "https://github.com/MikeBengtson/flight-board/releases/latest/download"
+
+[server]
+host = "127.0.0.1"    # use "0.0.0.0" to open the board from other devices at home. Only home addresses are answered.
+port = 8090
+
+[replay]
+hours = 24            # positions kept for a replay: 0 (nothing), 6, 12, 24, 48 or 72

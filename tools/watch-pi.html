@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Pi monitor</title>
+<style>
+:root{--bg:#f3e8cf;--card:#fffaf0;--ink:#2a1f26;--soft:#6d5c5a;--line:#dcc9a2;--red:#a83a32;--teal:#1f6f78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next",system-ui,sans-serif;border-top:10px solid var(--red)}
+main{max-width:1080px;margin:0 auto;padding:22px 18px 40px}h1{margin:0;font-size:30px}h2{font-size:18px;margin:0 0 10px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:18px}#sub{color:var(--soft)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--line);margin-right:7px}.dot.on{background:var(--teal)}.dot.off{background:var(--red)}
+a.b,button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:7px 13px;cursor:pointer;text-decoration:none}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}.card{background:var(--card);border-radius:14px;padding:16px 18px;min-width:0}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 14px}.bar i{display:block;height:100%;background:var(--teal);transition:width .6s}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}li:first-child{border:0}
+li>b{width:28px;height:28px;border-radius:50%;display:grid;place-content:center;border:2px solid var(--line);font-size:14px}li.done>b{background:var(--teal);border-color:var(--teal);color:#fff}li.now>b{border-color:var(--red);color:var(--red)}
+li.waiting{color:var(--soft)}li.now strong{color:var(--red)}small{display:block;color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:no-preference){li.now>b{animation:p 1.6s infinite}@keyframes p{50%{box-shadow:0 0 0 6px #a83a3233}}}
+.row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--line)}.row:first-of-type{border:0}.row b{text-align:right}.bad{color:var(--red)}
+.logs{margin-top:18px}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}input{font:inherit;padding:7px 11px;border:2px solid var(--line);border-radius:10px;background:#fff;flex:1 1 160px;min-width:0}
+pre{margin:0;height:300px;overflow:auto;background:#231a24;color:#f3e8cf;border-radius:10px;padding:12px;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<main><header><div><h1>Flight board Pi</h1><span class="dot" id="dot"></span><span id="sub">Connecting</span></div>
+<div class="tools" style="margin:0"><button id="pause" aria-pressed="false">Pause</button><a class="b" id="live" target="_blank">Live board</a><a class="b" id="admin" target="_blank">Admin</a></div></header>
+<div class="cols"><section class="card"><h2 id="title">Setup</h2><div class="bar"><i id="bar"></i></div><ol id="steps"></ol></section>
+<div style="display:grid;gap:18px;min-width:0"><section class="card"><h2>Health</h2><div id="health"></div></section><section class="card"><h2>Flights on the display</h2><div id="flights"></div></section>
+<section class="card"><h2>What happened</h2><div id="events"></div></section></div></div>
+<section class="card logs"><h2>Messages from the Pi</h2><div class="tools" id="tabs"></div><div class="tools"><input id="find" type="search" placeholder="Show only lines with..." aria-label="Filter messages"><button id="again">Refresh</button></div><pre id="log" tabindex="0"></pre></section></main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),esc=v=>String(v??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),put=(e,h)=>{if(e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}};
+const row=(n,v,bad)=>`<div class="row"><span>${n}</span><b class="${bad?"bad":""}">${esc(v)}</b></div>`,ago=s=>s<90?`${Math.round(s)} s`:s<5400?`${Math.round(s/60)} min`:`${(s/3600).toFixed(1)} h`;
+const words={active:"Running",inactive:"Not running yet",activating:"Starting",failed:"Stopped with an error",unknown:"Not installed yet"};
+let paused=false,which="setup",text="";
+function draw(s){
+  $("dot").className="dot "+(s.reachable?"on":s.reachable===false?"off":"");
+  $("sub").textContent=s.reachable?`Connected, checked ${ago(Math.max(0,s.now-s.seen))} ago`:s.reachable===false?`${s.problem}${s.seen?` Last answer ${ago(s.now-s.seen)} ago.`:""}`:"Connecting";
+  if(!s.steps)return;
+  const name=s.host.split("@").pop(),base=`http://${name.includes(".")?name:name+".local"}:8090`;$("live").href=base+"/";$("admin").href=base+"/admin";
+  const n=s.steps.filter(x=>x.status==="done").length;$("title").textContent=n===s.steps.length?"Setup is finished":`Setup: ${n} of ${s.steps.length} steps done`;$("bar").style.width=n/s.steps.length*100+"%";
+  put($("steps"),s.steps.map((x,i)=>`<li class="${x.status}"><b>${x.status==="done"?"✓":i+1}</b><span><strong>${esc(x.name)}</strong><small>${esc(x.note||(x.status==="waiting"?"Waiting":""))}</small></span></li>`).join(""));
+  const [mf,mt]=s.memory,[df,dt]=s.disk;
+  put($("health"),row("Power supply",s.power||"Not known",s.power&&s.power!=="Good")+row("Temperature",s.temp===null?"Not known":`${s.temp} °C`,s.temp>=80)+row("Processor busy",`${s.busy}%`)+row("Free memory",mf===null?"Not known":`${mf} of ${mt} MB`,mf<80)+row("Free space",df===null?"Not known":`${(df/1048576).toFixed(1)} of ${(dt/1048576).toFixed(1)} GB`,df<300000)
+   +row("Running for",ago(s.uptime))+row("Dongle",s.dongle||"Not found",!s.dongle)+row("Board",words[s.services["flight-board"]]||"Not known",s.services["flight-board"]==="failed")+row("Antenna software",words[s.services.readsb]||"Not known",s.services.readsb==="failed")+row("Radio messages",s.rate===null?"None yet":`${s.rate} per second`)+row("Version",s.version||"Not known"));
+  put($("flights"),s.flights.map(f=>row(`${esc(f.flight)} <small>${esc([f.airline,f.type_name].filter(Boolean).join(", "))}</small>`,f.distance==null?"":`${f.distance.toFixed(1)} mi`)).join("")||`<small>${{no_data:"No aircraft data yet",settings:"The board needs its location",starting:"Starting up"}[s.status]||(s.status?`Nothing close enough right now. ${s.tracking||0} heard in all.`:"The board is not answering")}</small>`);
+  put($("events"),s.events.slice().reverse().map(e=>row(esc(e.words.replace(/ from https.*/," from the public repo")),new Date(e.t*1000).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}))).join("")+(s.restarts>0?row("Restarted since this page opened",s.restarts):"")||"<small>Nothing yet</small>");
+}
+async function go(){if(!paused){try{draw(await(await fetch("/state")).json())}catch{$("dot").className="dot off";$("sub").textContent="This monitor has stopped on the Mac."}}setTimeout(go,2000)}
+const show=()=>{const f=$("find").value.toLowerCase(),e=$("log"),end=e.scrollTop+e.clientHeight>e.scrollHeight-30||!e.textContent;e.textContent=text.split("\n").filter(l=>l.toLowerCase().includes(f)).join("\n")||"No lines match.";if(end)e.scrollTop=e.scrollHeight};
+async function log(){const w=which;try{const t=await(await fetch("/log?"+w)).text();if(w===which){text=t;show()}}catch{}}
+[["setup","Setup"],["board","Board"],["antenna","Antenna"],["updates","Updates"],["everything","Everything"]].forEach(([k,n])=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",k===which);b.onclick=()=>{which=k;[...$("tabs").children].forEach(x=>x.setAttribute("aria-pressed",x===b));$("log").textContent="Reading";text="";log()};$("tabs").append(b)});
+$("find").oninput=show;$("again").onclick=log;$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Resume":"Pause";$("pause").setAttribute("aria-pressed",paused)};
+setInterval(()=>{if(!paused&&!document.hidden)log()},10000);go();log();
+</script></html>

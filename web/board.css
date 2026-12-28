@@ -1,0 +1,254 @@
+/* Each row is a slice of sky: pale near the ground, deep blue at cruising height (--sky is set
+   from the altitude). The type is B612, drawn for Airbus cockpit displays. */
+@font-face { font-family: B612; src: url(fonts/b612-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: B612; src: url(fonts/b612-latin-700-normal.woff2); font-weight: 700; }
+
+:root {
+  --rows: 4;
+  --night: #061833;
+  --white: #ffffff;
+  --haze: #d5e4f5;
+  --beacon: #ffd34d;
+  --foot: 14vmin;
+  --row: calc((100vh - var(--foot)) / var(--rows));
+  --u: min(calc(var(--row) / 100), .135vw);   /* 1/100 of a row, held back on narrow screens */
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--night); }
+body { font-family: B612, sans-serif; color: var(--white); cursor: none; font-variant-numeric: tabular-nums; }
+
+#board { height: calc(100vh - var(--foot)); position: relative; overflow: hidden; }
+#board > div { height: var(--row); }
+#board > .message {
+  position: absolute; inset: 0; height: auto; display: grid; place-content: center; gap: 2vh;
+  padding: 0 12vw; text-align: center; font-size: 4.6vh; line-height: 1.3;
+}
+.message small { font-size: 2.8vh; color: var(--haze); }
+
+article {
+  height: 100%; display: grid; align-items: center; column-gap: 3vw; padding: 0 1.6vw;
+  border-bottom: 1px solid rgb(255 255 255 / .22);
+  grid-template-columns: 20vw minmax(0, 1fr) 27vw;
+  background: var(--sky); transition: background-color 2s linear;
+}
+@media (prefers-reduced-motion: reduce) { article { transition: none; } }
+
+figure { height: 100%; min-height: 0; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: calc(5 * var(--u)) 0 calc(6 * var(--u)); }
+.art { min-height: 0; position: relative; }
+.art img, .art svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+figcaption { text-align: center; font-weight: 700; font-size: calc(11.5 * var(--u)); line-height: 1.25;
+  display: flex; justify-content: center; align-items: center; gap: .45em; }
+.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+dl { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .85fr); column-gap: .6vw; }
+dt { font-size: calc(9.5 * var(--u)); color: var(--haze); white-space: nowrap; }
+dd { margin: 0; white-space: nowrap; }
+.away, .alt, .dir, .spd { font-size: calc(23 * var(--u)); font-weight: 700; line-height: 1.3; }
+.trend, .deg, .unit, .unit2 { font-size: calc(9.5 * var(--u)); color: var(--haze); min-height: 1.3em; }
+.dir svg { height: .82em; width: .82em; vertical-align: -.06em; margin-right: .22em; fill: var(--beacon); }
+
+section { min-width: 0; }
+h2 { font-size: calc(30 * var(--u)); line-height: 1.1; font-weight: 700; color: var(--beacon); white-space: nowrap; }
+.airline { font-size: calc(9.5 * var(--u)); color: var(--haze); margin-bottom: calc(5 * var(--u)); }
+.route { font-size: calc(12.5 * var(--u)); line-height: 1.35; min-height: 2.7em; }
+.route div { display: grid; grid-template-columns: 2.9em 3.1em minmax(0, 1fr); align-items: baseline; }
+.route i { font-style: normal; font-size: .76em; color: var(--haze); }
+.route b + span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flag { height: .82em; max-width: 1.4em; margin-right: .45em; vertical-align: -.06em; box-shadow: 0 0 0 1px rgb(110 116 128 / .8); }
+.route p { font-size: .82em; color: var(--haze); }
+
+/* The status panel. The QR codes set its height: smaller ones can't be scanned from across a room. */
+footer { height: var(--foot); padding: 0 1.6vw; display: grid; grid-template: 1fr auto / minmax(0, 1fr) auto; column-gap: 2vw;
+  font-size: calc(var(--foot) * .15); color: var(--haze); border-top: 1px solid rgb(255 255 255 / .2); }
+footer dl { grid-area: 1 / 1; display: grid; grid-template-columns: 21fr 12fr 14fr var(--counts, 0fr); gap: 1vw; align-content: center; padding: 0; }
+footer dl > div { min-width: 0; }
+footer dt, footer dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--foot) * .14); }
+footer dd { color: var(--white); font-weight: 700; font-size: min(calc(var(--foot) * .28), 2.3vw); line-height: 1.25; }
+footer dd.past { color: inherit; font-weight: 400; font-size: calc(var(--foot) * .12); line-height: 1.2; }
+footer p { grid-area: 2 / 1; padding-bottom: calc(var(--foot) * .07); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+footer p > :not(:empty) { margin-right: 1.4em; }
+footer a { color: inherit; }
+#radio { height: 1.5em; width: auto; vertical-align: -.35em; opacity: .5; }
+#radio[hidden] { display: none; }
+#version { grid-area: 2 / 2; justify-self: end; align-self: end; padding-bottom: calc(var(--foot) * .07); font-size: .75em; opacity: .7; white-space: nowrap; }
+#version.aside { grid-area: 2 / 1; }   /* beside a QR code, not under it */
+#more.code { color: var(--beacon); }
+#codes { grid-area: 1 / 2 / 3 / 3; display: flex; gap: 1.4vw; align-items: center; }
+#codes figure { display: flex; align-items: center; gap: .6vw; height: auto; padding: 0; }
+#codes figcaption { display: block; text-align: right; font-size: calc(var(--foot) * .12); font-weight: 400; }
+#codes b { display: block; color: var(--white); font-size: 1.25em; }
+#codes.turns { display: grid; }
+#codes.turns figure { grid-area: 1 / 1; justify-content: flex-end; }   /* both in one place, so the totals never move */
+#codes img { height: calc(var(--foot) * .86); display: block; }
+
+[hidden] { display: none !important; }
+.pill { display: inline-block; background: var(--beacon); color: var(--night); font-weight: 700; border-radius: 99px; padding: .12em .7em;
+  text-transform: uppercase; line-height: 1.3; }
+.home { color: var(--beacon); text-decoration: underline .1em; text-underline-offset: .16em; }   /* one of the owner's own airports */
+.pill.homebound { background: #ffb260; } .pill.outbound { background: none; color: #ffb260; box-shadow: inset 0 0 0 1px #ffb260; }
+#board > div { transition: opacity 1s; }   /* the longer an aircraft is quiet, the more it fades */
+#board > [data-quiet="1"] { opacity: .86; } #board > [data-quiet="2"] { opacity: .73; } #board > [data-quiet="3"] { opacity: .6; } #board > [data-quiet="4"] { opacity: .48; } #board > [data-quiet="5"] { opacity: .4; }
+.homebound > article:not(.poster) { box-shadow: inset 5px 0 #ffb260; }
+.alert > article { position: relative; }
+.alert > article::after { content: "Emergency 7700"; position: absolute; inset: 0; display: flex; align-items: flex-end; border: 5px solid #e82620; background: linear-gradient(#e8262040 0 0); color: #fff; font-weight: 700; pointer-events: none; animation: alarm 1s steps(1) infinite; text-shadow: 0 0 4px #700, 0 0 4px #700; padding: 4px 10px; }
+.drill > article::after { content: "Practice alert"; }
+@keyframes alarm { 50% { border-color: #80101a; background: none; } }
+#alarm { position: fixed; inset: 0 0 auto; z-index: 7; padding: 12px 16px; color: #fff; background: #e82620; animation: banner 1s steps(1) infinite; }
+@keyframes banner { 50% { background: #80101a; } }
+#alarm b { display: block; font-size: 1.5rem; } #alarm span { font-size: 1rem; }
+.bars { display: block; }
+figure { position: relative; } figure > .bars { position: absolute; left: 0; top: calc(6 * var(--u)); height: calc(19 * var(--u)); z-index: 1; }
+.spd.rabbit::after, .spd.turtle::after, i.rabbit::before, i.turtle::before { content: ""; display: inline-block; height: .8em; aspect-ratio: 1.45; background: currentColor; -webkit-mask: var(--animal) center / contain no-repeat; mask: var(--animal) center / contain no-repeat; }
+.spd::after { margin-left: .3em; background: var(--beacon) !important; height: .62em !important; } i.rabbit::before, i.turtle::before { margin-right: .35em; vertical-align: -.02em; }
+.rabbit { --animal: url(sign.png?kind=rabbit&h=48); } .turtle { --animal: url(sign.png?kind=turtle&h=48); }
+#lamps img { position: fixed; z-index: 5; opacity: 0; pointer-events: none; }
+#moving { position: fixed; z-index: 6; overflow: hidden; pointer-events: none; } #moving canvas { position: absolute; left: 0; top: 0; }
+.pill.commercial { background: none; color: var(--haze); box-shadow: inset 0 0 0 1px var(--haze); }
+.pill.private { background: #7eddcd; }
+.pill.military { background: #becc82; }
+.pill.police { background: #ff8a80; }
+.airline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.airline .pill { font-size: .79em; margin-right: .8em; }
+figcaption .pill { font-size: .74em; flex: none; }
+
+/* The logbook, when a phone or computer sends it to the main screen. */
+#logbook { height: calc(100vh - var(--foot)); padding: 3vh 3vw 0; overflow: hidden; }
+#logbook header { display: flex; justify-content: space-between; align-items: baseline; }
+#logbook h1 { font-size: 5.6vh; color: var(--beacon); }
+#logbook h1 .pill, #logbook td .pill { font-size: .6em; margin-left: .7em; vertical-align: .18em; }
+#logbook header p { font-size: 2.8vh; color: var(--haze); }
+#logbook .facts { display: grid; grid-template-columns: 27vw 1fr; gap: 3vw; margin: 2vh 0; }
+#logbook .facts dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6vh 1vw; }
+#logbook dt { font-size: 2vh; }
+#logbook dd { font-size: 2.8vh; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+#logbook table { width: 100%; border-collapse: collapse; margin-top: 1vh; }
+#logbook th { text-align: left; font-size: 2vh; font-weight: 400; color: var(--haze); padding: .8vh 1vw .8vh 0; }
+#logbook td { font-size: min(2.7vh, 1.7vw); height: 8.6vh; padding: 0 1vw 0 0; border-top: 1px solid rgb(255 255 255 / .2); }
+#logbook .facts ~ table td { height: 7vh; }
+#logbook tr > :last-child { text-align: right; padding-right: 0; }
+#logbook tr :not(.thumb):nth-child(1), #logbook .thumb + td { font-weight: 700; }
+#logbook .thumb { width: 13vw; }
+#logbook td .art { height: 7.4vh; margin-right: 1.5vw; }
+
+/* An upright screen puts the codes under the totals. */
+@media (orientation: portrait) and (min-width: 641px) {
+  :root { --foot: 28vmin; }
+  footer { grid-template: 1fr auto 1fr / minmax(0, 1fr); font-size: 2.1vmin; }
+  #version { grid-area: 3 / 1; }
+  #version.aside { grid-area: 2 / 1; }
+  footer dt, footer dd { font-size: 2vmin; }
+  footer dd { font-size: 3.4vmin; }
+  footer dd.past { font-size: 1.8vmin; }
+  #codes { grid-area: 3 / 1; justify-content: flex-end; }
+  #codes figcaption { font-size: 1.8vmin; }
+  #codes img { height: 13vmin; }
+}
+
+/* Upright, the logbook has lanes across the full width: the picture on the left, the numbers under the name. */
+@media (orientation: portrait) {
+  #logbook { padding: 2.5vw 0 0; }
+  #logbook header { padding: 0 3vw; }
+  #logbook h1 { font-size: 6vw; }
+  #logbook header p { font-size: 2.8vw; }
+  #logbook .facts { grid-template-columns: 1fr; padding: 0 3vw; gap: 2vw; }
+  #logbook .facts .art { height: 22vw; }
+  #logbook .facts dl { gap: 2vw 1vw; }
+  #logbook dt { font-size: 2.2vw; } #logbook dd { font-size: 2.7vw; }
+  #logbook .facts ~ table { width: 94vw; margin: 2vw 3vw 0; }
+  #logbook .facts ~ table th { font-size: 2.1vw; } #logbook .facts ~ table td { font-size: 2.5vw; height: 7.4vw; }
+  #logbook .lanes, #logbook .lanes tbody { display: block; }
+  #logbook .lanes tr:first-child { display: none; }
+  #logbook .lanes tr { display: grid; grid-template-columns: 20vw 1.1fr 1.1fr 1.35fr .65fr .8fr; column-gap: 1vw; align-content: center; height: calc((100vh - var(--foot) - 12vw) / 8); padding: 0 3vw; border-top: 1px solid rgb(255 255 255 / .2); }
+  #logbook .lanes td { height: auto; padding: 0; border: 0; text-align: left; font-size: 2.05vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #logbook .lanes td:not(.thumb)::before { content: attr(data-head); display: block; font-size: 1.7vw; font-weight: 400; color: var(--haze); }
+  #logbook .lanes .thumb { grid-row: 1 / 3; width: auto; }
+  #logbook .lanes .thumb .art { height: 9vh; margin: 0 1vw 0 0; }
+  #logbook .lanes .thumb + td, #logbook .lanes tr td:nth-child(1):not(.thumb) { grid-column: 2 / -1; font-size: 3.6vw; }
+  #logbook .lanes .thumb + td::before, #logbook .lanes td:nth-child(1)::before { display: none; }
+}
+
+/* On a phone the page scrolls, and each flight is a card with its picture on top. */
+@media (max-width: 640px) {
+  :root { --u: 1.15px; --foot: 146px; }
+  html, body { height: auto; min-height: 100%; overflow: visible; }
+  #board { height: auto; min-height: calc(100vh - var(--foot)); overflow: hidden; }
+  #board > div { height: auto; }
+  article { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px 14px; padding: 14px 16px 16px; }
+  figure { height: 128px; padding: 0; }
+  figcaption { font-size: 13px; }
+  dl { grid-row: 2; grid-column: 1 / -1; column-gap: 10px; }
+  dt, .trend, .deg, .unit, .unit2, .airline { font-size: 12px; }
+  .away, .alt, .dir, .spd { font-size: 21px; }
+  h2 { font-size: 30px; }
+  .airline { white-space: normal; }
+  .route { font-size: 15px; min-height: 0; }
+  #board > .message { font-size: 26px; padding: 0 24px; }
+  .message small { font-size: 16px; }
+  footer p, #version { padding-bottom: 7px; }
+  footer { position: sticky; bottom: 0; background: var(--night); font-size: 13px; padding: 0 16px; grid-template-columns: minmax(0, 1fr); }
+  footer dl { grid-area: 1 / 1; grid-template-columns: repeat(3, auto); gap: 4px 14px; justify-content: space-between; }
+  footer dl > :first-child, #codes { display: none; }   /* a phone has its own clock, and is already here */
+  #version, #version.aside { grid-area: 2 / 1; }
+  footer dt { font-size: 11px; }
+  footer dd { font-size: 16px; line-height: 1.15; }
+  footer dd.past { font-size: 11px; }
+}
+
+/* The decade styles arrive as one finished picture. */
+#painted { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; z-index: 5; }
+#beam { position: fixed; z-index: 5; border-radius: 50%; pointer-events: none; }
+#pairing { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 6; margin: 0; padding: .6em 1.2em; border-radius: 2em; background: #000; color: #fff; }
+#painted[hidden] , #pairing[hidden], a:has(> #painted[hidden]) ~ #pairing, #beam[hidden] { display: none; }
+
+/* Poster styles on a phone. The colors and lettering come from the board (phone_theme in board/poster.py). */
+@font-face { font-family: jost; src: url(fonts/jost.ttf); font-weight: 100 900; }
+@font-face { font-family: nunito; src: url(fonts/nunito.ttf); font-weight: 200 1000; }
+@font-face { font-family: nunito; src: url(fonts/nunito-i.ttf); font-weight: 200 1000; font-style: italic; }
+@font-face { font-family: kanit; src: url(fonts/kanit.ttf); }
+@font-face { font-family: bowlby; src: url(fonts/bowlby.ttf); }
+@media (max-width: 640px) {
+  html:has(body.themed), .themed { background: var(--back); }
+  .themed { font-family: nunito, sans-serif; }
+  .poster { display: block; padding: 0; background: var(--paper); color: var(--ink); border-bottom: 3px solid var(--back); box-shadow: inset 0 -1px 0 rgb(0 0 0 / .2); }
+  .scene { position: relative; aspect-ratio: var(--art); overflow: hidden; } .scene .still { display: block; width: 100%; height: 100%; }
+  .homebound > .poster { box-shadow: inset 5px 0 var(--accent), inset 0 -1px 0 rgb(0 0 0 / .2); }
+  .alert > .poster::after { font-size: 18px; }
+  .poster i { font: var(--small-weight) 11px/1.3 var(--small), sans-serif; text-transform: var(--case); color: var(--sub); white-space: nowrap; }
+  .poster b { font: var(--num-weight) 20px/1.15 var(--num), sans-serif; white-space: nowrap; }
+  .ends { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px 7px; }
+  .ends div { min-width: 0; }
+  .ends div + div { text-align: right; }
+  .ends i { display: block; }
+  .ends b { margin-right: 4px; } .ends .home { color: var(--accent); } .ends span b { margin: 0; font: inherit; font-weight: 800; }
+  .ends div + div b { margin: 0; }
+  .ends span { display: inline-block; font-weight: 600; font-size: 13px; margin-left: 5px; white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: 1fr 1.2fr 1.1fr 1.2fr; background: var(--stripes) top / 100% 3px no-repeat; }
+  .tiles div { min-width: 0; padding: 7px 2px 5px 9px; white-space: nowrap; overflow: hidden; }
+  .tiles b { font-size: var(--big); }
+  .tiles u { text-decoration: none; font: var(--num-weight) calc(var(--big) * .55) var(--num), sans-serif; margin-left: .25em; }
+  .tiles i { display: block; font-size: 10px; }
+  .tiled .tiles { background: none; }
+  .tiled .tiles div { color: var(--tile-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset -1px -1px 0 rgb(0 0 0 / .12); }
+  .tiled .tiles i { color: var(--tile-sub); }
+  .tiled .tiles div:nth-child(1) { background: var(--tile0); }
+  .tiled .tiles div:nth-child(2) { background: var(--tile1); }
+  .tiled .tiles div:nth-child(3) { background: var(--tile2); }
+  .tiled .tiles div:nth-child(4) { background: var(--tile3); }
+  .plain .tiles { background: none; padding: 0 6px; gap: 5px; }
+  .plain .tiles div { background: var(--well); border-radius: 6px; padding: 5px 2px 4px 7px; box-shadow: inset 0 2px 3px rgb(0 0 0 / .16), 0 1px 0 rgb(255 255 255 / .5); }
+  .tiles i.nearest { width: max-content; padding: 0 7px; border-radius: 9px; background: var(--accent); color: var(--paper); font: 750 11px/1.3 nunito, sans-serif; }
+  .tiled .tiles i.nearest { background: var(--tile-ink); color: var(--tile0); }
+  .details:not(:empty) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 7px 12px 0; }
+  .details div { min-width: 0; }
+  .details b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  .details i { display: block; font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+  .fine { padding: 3px 12px 5px; font-style: italic; font-size: 11px; color: var(--sub); display: flex; align-items: flex-end; gap: 8px; }
+  .fine span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fine .bars { height: 20px; }
+  .themed footer { background: var(--back); color: var(--back-ink); }
+  .themed footer dt, .themed footer dd { color: var(--back-ink); }
+  .themed #more.code { color: inherit; font-weight: 700; }
+  .themed .message { color: var(--back-ink); }
+  .themed .message small { color: inherit; }
+}
+#board [data-flight] { cursor: pointer; }
+#board [data-flight]:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }

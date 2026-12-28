@@ -1,0 +1,27 @@
+# Publishes a version when the number in VERSION is raised: tests it, then releases the update that boards download,
+# the installer for a Pi of your own, and the ready-to-flash SD card image.
+name: Publish a version
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y mtools xz-utils python3-pil
+      - run: python3 -m unittest
+      - run: bash tools/release.sh dist
+      - run: bash card/build-image.sh dist/flight-board.img.xz
+      # The release is a draft until every file is there, so no board finds half of one.
+      - run: |
+          V=$(cat VERSION)
+          gh release create "v$V" --draft --title "Flight board $V" --notes-file card/README.md dist/*
+          gh release edit "v$V" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
