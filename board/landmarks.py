@@ -32,7 +32,7 @@ TLH GNV VLD ABY DHN; liveoak; city; The Deep South: live oak with moss
 BNA; guitar; city; Nashville: guitar and twin-spired tower
 MEM; memphis; city; Memphis: pyramid and arched bridge
 MSY BTR; steamboat; city; New Orleans: paddle steamer
-LFT AEX LCH MLU SHV HUM; cypress; beach; Louisiana: cypress and moon over the bayou
+LFT AEX LCH MLU SHV HUM; cypress; beach; Louisiana: cypress in the bayou
 STL BLV; arch; city; St Louis: Gateway Arch
 MCI MKC JLN; fountain; city; Kansas City: City of Fountains
 ORD MDW PWK; chicago; city; Chicago: stepped black tower and mirror bean
@@ -58,8 +58,9 @@ OKC TUL SWO HOB; derrick; city; Oklahoma: oil derrick
 DEN BJC APA; denver; mount; Denver: rounded tower before the Rockies
 COS; redrocks; mount; Colorado Springs: Garden of the Gods
 ASE EGE HDN SUN MTJ GUC TEX; gondola; mount; Ski country: cable car
-SLC PVU OGD CNY CDC; delicate; mount; Utah: Delicate Arch
-SGU GJT DRO FLG PRC IQQ ANF; mesa; desert; Canyon country: red buttes
+SLC PVU OGD; saltlake; mount; Salt Lake City: temple with six spires before the Wasatch Range
+CNY; delicate; desert; Moab: Delicate Arch
+SGU CDC GJT DRO FLG PRC IQQ ANF; mesa; desert; Canyon country: red buttes
 PHX AZA SDL IWA YUM; saguaro; desert; Phoenix: saguaro and Camelback Mountain
 TUS; mission; desert; Tucson: white mission
 LAS VGT IFP; vegas; desert; Las Vegas: neon sign, tower and dice
@@ -109,7 +110,7 @@ ORF PHF NGU LFI; battleship; beach; Norfolk: navy ship
 SBY DOV WRI; lighthouse; beach; Mid-Atlantic coast: lighthouse
 ACY; pier; beach; Atlantic City: pier and big wheel
 MYR; pier; beach; Myrtle Beach: pier and big wheel
-SDF; twinspires; city; Louisville: twin spires and horseshoe
+SDF; twinspires; city; Louisville: twin spires
 LEX; horse; mount; Lexington: thoroughbred
 EVV PAH; steamboat; city; Ohio River: paddle steamer
 TYS; sunsphere; mount; Knoxville: Sunsphere

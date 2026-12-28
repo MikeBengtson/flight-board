@@ -99,6 +99,14 @@ class Scenes(unittest.TestCase):
             with self.subTest(st):
                 self.assertEqual(len({draw(st, cond=c) for c in (None, *sky.WORDS)}), len(sky.WORDS) + 1)
 
+    def test_a_cloud_never_wears_the_colors_of_the_sun(self):
+        """The owner saw two suns: a cloud with the rings of the 1970s sun, half behind a landmark."""
+        from PIL import Image
+        rings = [sky.rgb(c) for c in sky.ST["70"][1].split()[1:]]
+        for cond in ("few", "broken"):
+            im = Image.frombytes("RGB", (184, 160), draw("70", (184, 160), cond=cond, land="beach", name="pirate")).crop((0, 0, 110, 100))
+            self.assertFalse([c for c in im.getdata() if any(max(abs(a - b) for a, b in zip(c, ring)) < 6 for ring in rings)], cond)
+
     def test_the_same_flight_always_gets_the_same_picture(self):
         for st in STYLES:
             self.assertEqual(draw(st, cond="rain"), draw(st, cond="rain"))

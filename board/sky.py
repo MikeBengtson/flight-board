@@ -143,8 +143,9 @@ class Sky:
         W, H = im.size
         st, g = self.st, w * .035
         if st == "70":
-            for j, c in ((3, C), (1.6, B), (0, A)):
-                _shape(d, x, y, w, q, g * j, c)
+            air = im.getpixel((min(W - 1, max(0, int(x))), int(H * .02)))   # no rings in the colors of the sun, or a cloud behind a landmark looks like a second sun
+            _shape(d, x + w * .05, y + w * .05, w, q, 0, mix(air, rgb("5b4a5e"), .3))
+            _shape(d, x, y, w, q, 0, mix(air, A if self.night else WHITE, .72))
         elif st == "60":
             _shape(d, x + w * .1, y + w * .05, w, q, 0, B)
             _shape(d, x, y, w, q, 0, A)
