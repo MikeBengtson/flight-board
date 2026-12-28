@@ -124,6 +124,87 @@ class Keys(unittest.TestCase, Base):
         self.assertTrue(self.b.wake.is_set() and self.b.redraw.is_set())
 
 
+class Menu(unittest.TestCase, Base):
+    """Up from the flights: the view, its range, following, and the last emergency."""
+
+    def setUp(self):
+        self.b = self.board()
+        self.w = self.b.watch
+
+    def press(self, *keys):
+        for k in keys:
+            self.w.press(k)
+        return self.w.bar(time.time())
+
+    def test_the_view(self):
+        self.assertEqual(self.press("up")["menu"][0], "Menu")
+        shown = self.press("ok")["menu"]
+        self.assertEqual((shown[0], shown[1][shown[2]][0], shown[3]), ("View", "Flight list", 0))
+        self.press("right", "right", "ok")
+        self.assertEqual((self.b.view_now(time.time()), self.w.menu), ("airspace", None))
+        self.assertIsNone(self.w.bar(time.time()))
+
+    def test_an_airport_is_offered_only_if_there_is_one(self):
+        self.assertNotIn("airport", dict(self.w.views()))
+        self.b.mine = [{"state": "found"}]
+        self.assertIn("airport", dict(self.w.views()))
+
+    def test_the_range_belongs_to_the_view(self):
+        self.assertIn("no range", self.press("up", "right", "ok")["note"])
+        self.b.admin.change({"view": "radar"})
+        self.press("close", "up", "right", "ok")
+        self.press("right", "right", "ok")
+        self.assertEqual(self.b.look["radar_range"], "10")
+        self.assertEqual(self.w.menu, "range")   # stays, to try another
+        self.press("left", "left", "left", "ok", "close")
+        self.assertEqual((self.b.look["radar_range"], self.w.menu), ("auto", "top"))
+        self.press("close")
+        self.assertIsNone(self.w.menu)
+
+    def test_following(self):
+        self.assertIn("Choose a flight", self.press("up", "right", "right", "ok")["note"])
+        self.press("close", "right")
+        with mock.patch.object(self.b, "ways", return_value=None):
+            self.assertIn("Only flights", self.press("up", "right", "right", "ok")["note"])
+        with mock.patch.object(self.b, "ways", return_value=("airport", "ATL")), mock.patch.object(self.b, "follow_flight", return_value=None) as follow:
+            self.press("ok")
+            follow.assert_called_once_with(self.w.hex, "airport", "ATL")
+        self.b.follow = mock.Mock(name_="x")
+        self.b.follow.name = "DL 7"
+        self.assertEqual(self.press("up")["menu"][1][2], ("Stop following", "DL 7"))
+        self.press("right", "right", "ok")
+        self.assertIsNone(self.b.follow)
+
+    def test_no_following_in_a_recording(self):
+        self.press("back", "right", "close", "right", "up", "right", "right")
+        self.assertIn("live first", self.press("ok")["note"])
+
+    def test_the_last_emergency(self):
+        self.assertIn("No emergency", self.press("up", *["right"] * 3, "ok")["note"])
+        for ago in range(400, 300, -5):
+            self.b.tracks.note([self.craft(alert=True)], self.now - ago)
+        self.press("close", "up", *["right"] * 3, "ok")
+        self.assertEqual((self.b.replay.on, self.b.replay.player.hex, self.w.menu), (True, "ABC123", None))
+
+    def test_live_or_recorded_shows_in_the_menu_too(self):
+        from board.direct import Painter
+        self.press("back")
+        bar = self.press("menu")
+        self.assertEqual((bar["live"], bool(bar["menu"])), (False, True))
+        for size in ((1920, 1080), (1200, 1920), (1024, 768)):
+            paint = Painter(size, WEB, look.tidy({"style": "1980s"}), bar=True)
+            for level in ("top", "view"):
+                self.w.menu = level
+                self.assertEqual(tape.panel(paint, self.w.bar(time.time()), "10:42 AM").size, (size[0], paint.foot))
+
+    def test_the_live_board_gets_the_same_choices_when_it_is_paired(self):
+        self.assertNotIn("wants", self.b.recorder(False, False))
+        w = self.b.recorder(False, True)["wants"]
+        self.assertEqual((w["view"], w["ranges"], w["follow"]), ("list", None, None))
+        self.b.admin.change({"view": "airspace"})
+        self.assertEqual(self.b.recorder(False, True)["wants"]["range_key"], "radar_range")
+
+
 class Opening(unittest.TestCase, Base):
     def test_details_live_and_recorded(self):
         b = self.board()

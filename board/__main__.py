@@ -296,6 +296,13 @@ class Board:
         self.show_flight(hexid)
         return None
 
+    def ways(self, hexid):
+        """How a flight can be followed: what follow_flight() needs after the aircraft, or None."""
+        may = (self.tell_of(hexid, False) or {}).get("follow") or {}
+        if may.get("here"):
+            return "here", None
+        return next(((to, may[to]) for to in ("airport", "away") if may.get(to)), None)
+
     def step_follow(self, now):
         f = self.follow
         if not f:
@@ -696,7 +703,13 @@ class Board:
     def recorder(self, day=False, paired=False):
         """The recorder for a page: what is playing, and with day the last 24 hours in slices."""
         now = time.time()
-        return {**self.replay.state(now, self.look), "at": now, "paired": paired, "scope": self.replay.on or self.view_now(now) in ("radar", "airspace"), "clock": self.look["clock_hours"], **({"hours": self.replay.day(now, self.look)} if day else {})}
+        return {**self.replay.state(now, self.look), "at": now, "paired": paired, "scope": self.replay.on or self.view_now(now) in ("radar", "airspace"), "clock": self.look["clock_hours"], **(self.wants(now) if paired else {}), **({"hours": self.replay.day(now, self.look)} if day else {})}
+
+    def wants(self, now):
+        """The view, its range and the followed flight, for the buttons on the live board."""
+        reach, f = self.watch.ranges(now), self.follow
+        return {"wants": {"view": self.cfg["look"]["view"], "views": self.watch.views(), "range": reach and self.look[reach[0]], "ranges": reach and reach[1], "range_key": reach and reach[0],
+                          "follow": f and {"hex": f.hex, "name": f.name}}}
 
     def tell(self):
         before, self.notice = self.notice, self.admin.notice()

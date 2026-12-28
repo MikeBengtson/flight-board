@@ -70,7 +70,7 @@ Pick a flight at the airport and follow it into your own sky. The moment your ra
 
 ![Three phone screens: the DVR tab, the same recorder on the live board, and the details of a flight opened there](guide/phone-dvr.jpg)
 
-The board always records the last 24 hours of what your radio hears. Go to any hour, slide to the moment, and play it at normal speed or at 2x, 4x and 8x in both directions. One press returns to live. It works from a phone, on the live board, and on the display with a USB remote or keyboard. [More about the DVR](HELP.md#dvr) and [the remote](HELP.md#remote-or-keyboard)
+The board always records the last 24 hours of what your radio hears. Go to any hour, slide to the moment, and play it at normal speed or at 2x, 4x and 8x in both directions. One press returns to live. It works from a phone, on the live board, and on the display with a USB remote or keyboard. The same remote changes the view and the range, follows a flight, and plays the last emergency. [More about the DVR](HELP.md#dvr) and [the remote](HELP.md#remote-or-keyboard)
 
 ### Map and terrain
 
@@ -110,7 +110,7 @@ Every aircraft, type and country your antenna ever heard is kept, with first and
 
 ![The same flights in eight looks: Classic, and the 1960s through the 2020s](guide/styles.jpg)
 
-Choose classic rows, or travel posters in the style of any decade from the 1960s to the 2020s. Each has several color sets, three amounts of detail, and a day and a night look. Casual posters show a landmark of the city, such as the arch for St Louis.
+Choose classic rows, or travel posters in the style of any decade from the 1960s to the 2020s. Each has several color sets, three amounts of detail, and a day and a night look. Casual posters show a landmark of the city, such as the arch for St Louis, or a small, medium or large skyline.
 
 ![A 1970s flight list, a 2010s radar, a 1980s 3D airspace and 2020s stats](guide/styles-mixed.jpg)
 

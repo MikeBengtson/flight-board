@@ -213,11 +213,28 @@ A USB keyboard, or a USB or wireless remote that acts as one, works the display 
 |---|---|
 | **Left**, **Right** | Chooses a flight, which gets a frame. In the bar, moves to the next button, minute or hour |
 | **OK** or **Enter** | Opens the chosen flight's details, or presses the chosen button |
-| **Down**, **Up** | Goes down into the recorder's bar, to the graph and to the hours, and up again |
-| **Back** or **Esc** | Closes the details, then the bar |
+| **Down** | Goes down into the recorder's bar, to the graph and to the hours |
+| **Up** | Goes back up. From the flights, opens the [menu](#the-menu-on-the-display) |
+| **Menu** | Opens or closes the menu, if the remote has this key |
+| **Back** or **Esc** | Closes the menu, the details, then the bar |
 | **Play**, **Pause**, **Forward**, **Rewind**, **Stop** | The recorder, if the remote has these keys. **Stop** returns to live |
 
 The same keys work on the live board in a browser. There, **L** returns to live as well.
+
+#### The menu on the display
+
+Press **Up** from the flights. **Left** and **Right** move, **OK** chooses, **Back** goes back.
+
+![The menu along the bottom of the 3D airspace: View, Range, Follow and Last emergency](guide/menu.jpg)
+
+| Choice | What it does |
+|---|---|
+| **View** | Changes the view, also to **Take turns** or **Surprise me**. **Airport** is there once you have [an airport](#your-airports) |
+| **Range** | Changes how far the radar, the 3D airspace or the airport view reaches. It stays open, so you can try several. The list and the stats have no range |
+| **Follow** | [Follows](#follow-a-flight) the flight that you chose with **Left** and **Right**. Only flights to or from your airports can be followed. While one is followed, this says **Stop following** |
+| **Last emergency** | Plays the newest recorded [squawk 7700](#dvr) |
+
+On the live board in a browser, the same choices are buttons under the recorder, on [paired](#pair-a-phone) phones and computers. There, **Follow** is in the flight's details.
 
 **With the TV's own remote:** many TVs pass their arrows, OK, Back and play keys on through the HDMI cable (HDMI-CEC, which TV makers sell under names such as Anynet+, Simplink or Bravia Sync). Switch it on in the TV's menu. Computer monitors usually don't have it. This way was tested only with simulated messages, not yet with a real TV.
 
@@ -399,7 +416,7 @@ The airport view joins in only when you have an airport on [your list](#your-air
 
 For a display that hangs upright, choose a portrait direction under **Display**, **All views**, **How the screen hangs**.
 
-- **Casual posters show a landmark of the city** where the flight goes, or where an arrival comes from. Smaller places share one with their region, and unknown ones show plain land. [Add your own](EXTEND.md#add-a-city).
+- **Casual posters show a landmark of the city** where the flight goes, or where an arrival comes from. Some places share one with their region. Every other city shows a small, medium or large skyline, by its size. A flight without a known route shows plain land. [Add your own](EXTEND.md#add-a-city).
 - **Posters show the weather now at the airport where the flight lands.** It comes from the US National Weather Service. Without a recent report the sky is plain.
 - **Landing times are estimates** from distance and speed. A takeoff time shows only if your antenna heard the flight climb out.
 - **Company logos are not included**, because they belong to their owners. Names are written out instead. If you may use some, put them in a `logos` folder next to `board`; updates keep it. `MARKS` in `board/poster.py` lists the file names.

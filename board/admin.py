@@ -360,7 +360,10 @@ class Admin:
             return (409, {"problem": problem}, None) if problem else (200, {"ok": True}, None)
         if what == "follow":
             to = body.get("to") if body.get("to") in ("airport", "away") else "here"
-            problem = self.board.follow_flight(str(body.get("hex") or "").upper()[:7] or None, to, ((self.board.tray or {}).get("follow") or {}).get("away" if to == "away" else "airport"))
+            hexid, sheet = str(body.get("hex") or "").upper()[:7] or None, self.board.tray
+            if hexid and (not sheet or sheet["hex"] != hexid):   # opened on the live board only
+                sheet = self.board.tell_of(hexid, False)
+            problem = self.board.follow_flight(hexid, to, ((sheet or {}).get("follow") or {}).get("away" if to == "away" else "airport"))
             return (409, {"problem": problem}, None) if problem else (200, {"follow": self.airports_now(self.board.state)["follow"]}, None)
         if what == "plans":
             problem = self.set_plans(body)

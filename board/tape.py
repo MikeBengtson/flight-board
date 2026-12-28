@@ -41,7 +41,9 @@ def panel(paint, bar, clock):
     d, edge = ImageDraw.Draw(im), W * .016
     d.line([(0, 0), (W, 0)], fill=paint.rule, width=2)
     f = H / 2 if paint.upright else H
-    if paint.upright:
+    if bar.get("menu"):
+        menu(paint, d, bar, clock, (edge, 0, W - edge, H))
+    elif paint.upright:
         controls(paint, d, bar, clock, (edge, 0, W - edge, f))
         hours(paint, d, bar, (edge, f, W - edge, 2 * f))
     else:
@@ -49,6 +51,37 @@ def panel(paint, bar, clock):
         controls(paint, d, bar, clock, (edge, 0, middle - edge, f))
         hours(paint, d, bar, (middle, 0, W - edge, f))
     return im
+
+
+def menu(paint, d, bar, clock, box):
+    """The choices that a remote can make: a row of keys, two rows where they don't fit in one."""
+    x, y, right, low = box
+    title, items, at, used = bar["menu"]
+    f = low - y
+    head = f * (.17 if paint.upright else .2)
+    word = "LIVE" if bar["live"] else "RECORDED"
+    paint.text(d, x, y + head * 1.25, title, head, paint.fg, True)
+    a = x + d.textlength(title, font=paint.font(head, True)) + f * .15
+    say = f"{word}  {clock if bar['live'] else bar['clock']}" + ("" if bar["live"] else f"  {bar['how']}")
+    px = head * (.5 if paint.upright and bar["note"] and not bar["live"] else .8)   # an upright display has less room beside a note
+    paint.text(d, right, y + head * 1.25, say, px, paint.mark, True, anchor="rs")
+    room = right - d.textlength(say, font=paint.font(px, True)) - f * .12 - a
+    paint.fitted(d, a, y + head * 1.25, bar["note"] or "OK chooses. Back closes.", head * .72, paint.mark if bar["note"] else paint.dim, room)
+    rows = 2 if len(items) > (4 if paint.upright else 12) or paint.upright and items[0][1] else 1
+    each, gap, top = -(-len(items) // rows), f * .05, y + head * 1.75
+    tall, wide = (low - f * .06 - top - gap * (rows - 1)) / rows, (right - x - gap * (each - 1)) / each
+    for n, (words, value) in enumerate(items):
+        a, b = x + n % each * (wide + gap), top + n // each * (tall + gap)
+        on = n == at
+        ink = paint.bg if on else paint.fg
+        d.rounded_rectangle([a, b, a + wide, b + tall], min(tall, wide) * .16, fill=paint.mark if on else mix(paint.bg, paint.fg, .1), outline=paint.mark if n == used and not on else None, width=max(2, round(f * .018)))
+        middle, room = a + wide / 2, wide * .9
+        for line, size, color, bold, drop in ((words, tall * (.3 if value else .36), ink, True, .42 if value else .62), (value, tall * .25, ink if on else paint.dim, False, .78)):
+            if not line:
+                continue
+            while size > 8 and d.textlength(line, font=paint.font(size, bold)) > room:
+                size -= .5
+            paint.text(d, middle, b + tall * drop, line, size, color, bold, anchor="ms")
 
 
 def controls(paint, d, bar, clock, box):
@@ -85,7 +118,7 @@ def controls(paint, d, bar, clock, box):
             icon(d, name, x + w / 2, b, s * .46, ink)
         x += w + gap
     paint.fitted(d, x + gap, b + f * .055, how, f * .16, paint.fg, right - x - gap, True)
-    note = bar["note"] or ("" if not bar["live"] else "Arrows and OK move and choose. Back closes.")
+    note = bar["note"] or ("" if not bar["live"] else "OK chooses, Back closes. Up from the flights: menu.")
     paint.fitted(d, box[0], y + f * .9, note, f * .13, paint.mark if bar["note"] else paint.dim, right - box[0])
 
 

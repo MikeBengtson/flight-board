@@ -9,6 +9,7 @@ from board import demo, direct, drawings, landmarks, look, poster, scenery, sky
 STYLES = ("60", "70", "80", "90", "00", "10", "20")
 LANDS = ("city", "beach", "mount", "desert")
 SMALL = (92, 80)
+GENERIC = [f"{size}{n + 1}" for size in ("small", "medium", "large") for n in range(landmarks.VARIANTS)]
 FIELD = {"night": False, "cond": None, "name": "arch", "land": "city", "seed": 5, "palette": 0}
 
 
@@ -47,13 +48,25 @@ class Table(unittest.TestCase):
         famous = "ATL JFK STL MIA LAX ORD SFO SEA LAS DCA BOS PHL MSY BNA DEN PHX HNL LHR CDG FCO AMS SYD HND DXB CAI".split()
         self.assertEqual(len({landmarks.find({"code": c})[0] for c in famous}), len(famous))
 
+    def test_cities_without_a_landmark_get_a_skyline_by_size(self):
+        size = lambda code: landmarks.find({"code": code})[0][:-1]
+        self.assertEqual([size(c) for c in ("DLC", "WRO", "ZZZ", "EGXX", "KZZZ")], ["large", "medium", "small", "small", "small"])
+        self.assertFalse(landmarks.LARGE & landmarks.MEDIUM)
+        self.assertFalse((landmarks.LARGE | landmarks.MEDIUM) & set(landmarks.AIRPORTS))
+        for code in landmarks.LARGE | landmarks.MEDIUM:
+            self.assertRegex(code, r"\A[A-Z]{3}\Z")
+        self.assertEqual(len({landmarks.find({"code": c})[0] for c in landmarks.MEDIUM}), landmarks.VARIANTS)
+        tall = {n: landmarks.shapes(n)[2] / landmarks.shapes(n)[1] for n in GENERIC}
+        self.assertLess(max(tall[f"small{i}"] for i in (1, 2, 3)), min(tall[f"medium{i}"] for i in (1, 2, 3)) + .03)
+        self.assertLess(max(tall[f"medium{i}"] for i in (1, 2, 3)), min(tall[f"large{i}"] for i in (1, 2, 3)))
+
     def test_unknown_places_have_none(self):
-        for place in (None, {}, {"code": None}, {"code": "ZZZ"}, {"code": "EGXX"}):
+        for place in (None, {}, {"code": None}):
             self.assertIsNone(landmarks.find(place))
         self.assertEqual(landmarks.find({"code": "KATL"}), landmarks.find({"code": "ATL"}))
 
     def test_drawings_keep_to_their_space_and_parts(self):
-        for name in {row[1] for row in landmarks.ROWS}:
+        for name in {row[1] for row in landmarks.ROWS} | set(GENERIC):
             shapes, wide, tall = landmarks.shapes(name)
             with self.subTest(name):
                 self.assertTrue(.5 < wide < 2.4 and .65 < tall < 1.3, (wide, tall))
@@ -63,7 +76,7 @@ class Table(unittest.TestCase):
 
 class Scenes(unittest.TestCase):
     def test_every_landmark_draws_in_every_style(self):
-        for name, land in sorted({row[1:3] for row in landmarks.ROWS}):
+        for name, land in sorted({row[1:3] for row in landmarks.ROWS} | {(n, "city" if n[0] == "l" else "mount") for n in GENERIC}):
             for i, st in enumerate(STYLES):
                 with self.subTest(name=name, style=st):
                     self.assertEqual(len(draw(st, name=name, land=land, night=bool(i % 2))), SMALL[0] * SMALL[1] * 3)
@@ -109,8 +122,12 @@ class Cards(unittest.TestCase):
         self.assertEqual(self.scenes(going("STL"))[0][9], "arch")
         self.assertEqual(self.scenes(going("ATL", way="arriving", origin="JFK"))[0][9], "liberty")
 
-    def test_no_route_or_an_unknown_place_keeps_the_plain_land(self):
-        self.assertIsNone(self.scenes(going("ZZZ"))[0][9])
+    def test_a_small_town_has_no_towers_behind_it(self):
+        asked = self.scenes(going("ZZZ", lat=50.0, lon=10.0))[0]
+        self.assertEqual((asked[9][:-1], asked[1]), ("small", "mount"))
+        self.assertEqual(self.scenes(going("DLC"))[0][1], "city")
+
+    def test_no_route_keeps_the_plain_land(self):
         self.assertIsNone(self.scenes({**going("STL"), "route": None})[0][9])
         self.assertIn(self.scenes({**going("STL"), "route": None})[0][1], LANDS)
 

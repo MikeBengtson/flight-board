@@ -20,6 +20,7 @@ async function learn(whole) {   // what the recorder is doing, and the hours whe
   if (day) watch.day = Date.now();
   watch.paired = s.paired;
   dvr.show(s);
+  watch.wants = s.wants; watch.last = (s.events || [])[0]; watch.live = !s.now; drawWants();
   bar.classList.toggle("past", !!s.now);
   document.body.classList.toggle("taped", !!s.now || bar.classList.contains("open"));
 }
@@ -34,13 +35,49 @@ function wake() {   // shows the whole bar. Without another touch it goes away a
 }
 function rest() {
   clearTimeout(watch.timer);
-  bar.classList.remove("open");
+  bar.classList.remove("open"); watch.list = null;
   if (!bar.classList.contains("past")) document.body.classList.remove("taped");
   if (bar.contains(document.activeElement)) document.activeElement.blur();
 }
 bar.addEventListener("pointerdown", wake); bar.addEventListener("input", wake); bar.addEventListener("focusin", wake); bar.addEventListener("scroll", wake, true);
 addEventListener("mousemove", e => { document.body.classList.add("mouse"); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3 && !sheet.open) wake(); });
 $("dvr-close").onclick = rest;
+
+// ---- the display's view, its range, and the last emergency, for paired phones and computers
+async function ask(what, body) {
+  const r = await fetch(`api/admin/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  const found = r && await r.json().catch(() => ({}));
+  if (!r || !r.ok) { dvr.words = (found && found.problem) || "The board is not answering."; dvr.show(); wake(); setTimeout(() => { dvr.words = ""; }, 6000); }
+  await learn(true).catch(() => {});
+  return !!r && r.ok;
+}
+function drawWants() {
+  const w = watch.wants, box = $("wants");
+  box.hidden = !w;
+  if (!w) return;
+  const word = (list, k) => (list.find(([x]) => x === k) || [])[1] || "";
+  const list = { view: w.views, range: w.ranges }[watch.list], now = { view: w.view, range: w.range }[watch.list];
+  const key = JSON.stringify([w, watch.list, watch.last]);
+  if (box.drawn === key) return;
+  box.drawn = key;
+  const had = box.contains(document.activeElement) ? [document.activeElement.dataset.want, document.activeElement.dataset.pick] : null;
+  box.innerHTML = `<div><button data-want="view" aria-expanded="${watch.list === "view"}">View: ${safe(word(w.views, w.view))}</button>`
+    + (w.ranges ? `<button data-want="range" aria-expanded="${watch.list === "range"}">Range: ${safe(word(w.ranges, w.range))}</button>` : "")
+    + (w.follow ? `<button data-want="stop">Stop following ${safe(w.follow.name)}</button>` : "")
+    + (watch.last ? `<button data-want="emergency">Last emergency</button>` : "") + "</div>"
+    + (list ? `<div>${list.map(([k, words]) => `<button data-pick="${safe(k)}" aria-pressed="${k === now}">${safe(words)}</button>`).join("")}</div>` : "");
+  if (had) (had[1] ? box.querySelector(`[data-pick="${CSS.escape(had[1])}"]`) || box.querySelector("button") : box.querySelector(`[data-want="${had[0]}"]`))?.focus({ preventScroll: true });
+}
+$("wants").onclick = e => {
+  const b = e.target.closest("button"), w = watch.wants;
+  if (!b || !w) return;
+  const { want, pick } = b.dataset;
+  if (pick) { ask("settings", { [watch.list === "view" ? "view" : w.range_key]: pick }); if (watch.list === "view") { watch.list = null; $("wants").querySelector("[data-want=view]").focus(); } }
+  else if (want === "stop") ask("follow", { hex: null });
+  else if (want === "emergency") watch.list = null, dvr.send({ event: watch.last.first, hex: watch.last.hex });
+  else watch.list = watch.list === want ? null : want;
+  drawWants();
+};
 
 // ---- one flight, opened in place
 const safe = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -57,9 +94,14 @@ async function openFlight(hex) {
     if (more && sheet.open && more.flight.hex === sheet.hex) drawSheet(more.flight);
   }, 1500);
 }
+function chase(t) {   // the button that follows this flight on the display
+  const f = watch.wants && watch.wants.follow, may = t.follow || {}, key = (id, to, words) => `<button id="sheet-${id}" data-chase="${to}">${words}</button>`;
+  if (f && f.hex === t.hex) return key("stop", "", "Stop following");
+  return may.here ? key("here", "here", "Follow into my airspace") : may.airport ? key("airport", "airport", `Follow to ${safe(may.airport)}`) : may.away ? key("away", "away", `Follow it out of ${safe(may.away)}`) : "";
+}
 function drawSheet(t) {
   const rows = list => `<dl>${list.map(([k, v]) => `<div><dt>${safe(k)}</dt><dd>${safe(v)}</dd></div>`).join("")}</dl>`;
-  const still = JSON.stringify({ ...t, live: 0, air: 0, lost: 0, web: 0, follow: 0 }) + watch.paired;
+  const still = JSON.stringify({ ...t, live: 0, air: 0, lost: 0, web: 0 }) + watch.paired + JSON.stringify(watch.wants && watch.wants.follow);
   if (still !== sheet.drawn) {
     sheet.drawn = still;
     const place = a => `<div><b class="${a.home ? "home" : ""}">${safe(a.code)}</b>${safe(a.city)}</div>`, focus = document.activeElement?.id;
@@ -67,13 +109,16 @@ function drawSheet(t) {
       : t.picture ? `<img class="shot" src="${safe(t.picture)}" alt="">` : "";
     $("sheet-body").innerHTML = `${t.past ? `<p class="past">Recorded. Only what the radio heard then.</p>` : ""}${shot}<h2 id="sheet-name">${safe(t.title)}</h2><p>${safe([t.airline || (t.kind === "private" ? "Private flight" : ""), t.type].filter(Boolean).join(", "))}</p>
       ${t.ends ? `<div class="way">${place(t.ends.origin)}<i aria-label="to">→</i>${place(t.ends.destination)}</div>` : ""}<div id="sheet-live"></div>
-      ${watch.paired ? `<div class="does">${t.replay ? `<button id="sheet-replay">Replay this flight</button>` : ""}<a href="admin#flight=${safe(t.hex)}">Show on the display</a></div>` : ""}`
+      ${watch.paired ? `<div class="does">${chase(t)}${t.replay ? `<button id="sheet-replay">Replay this flight</button>` : ""}<a href="admin#flight=${safe(t.hex)}">Show on the display</a></div>` : ""}`
       + t.sections.map(s => `<h3>${safe(s.title)}</h3>${s.note ? `<small>${safe(s.note)}</small>` : ""}${s.text ? `<p>${safe(s.text)}</p>` : ""}${s.facts.length ? rows(s.facts) : ""}`).join("");
     if (focus && focus.startsWith("sheet-")) $(focus)?.focus({ preventScroll: true });
   }
   $("sheet-live").innerHTML = `${t.web ? `<small>${safe(t.web)}</small>` : ""}<div class="now">${t.live.map(([k, v]) => `<div><b>${safe(v)}</b>${safe(k)}</div>`).join("")}</div>${t.lost ? `<p><b>${safe(t.lost)}</b></p>` : ""}${t.air.length ? rows(t.air) : ""}`;
 }
-$("sheet-body").onclick = e => { if (e.target.id === "sheet-replay") { const hex = sheet.hex; sheet.close(); dvr.send({ hex }); wake(); } };
+$("sheet-body").onclick = e => {
+  if ("chase" in e.target.dataset) { const to = e.target.dataset.chase; return void ask("follow", to ? { hex: sheet.hex, to } : { hex: null }).then(ok => ok ? null : sheet.close()); }
+  if (e.target.id === "sheet-replay") { const hex = sheet.hex; sheet.close(); dvr.send({ hex }); wake(); }
+};
 $("sheet-close").onclick = () => sheet.close();
 sheet.onclick = e => { if (e.target === sheet) sheet.close(); };   // a tap beside it
 sheet.onclose = () => {
@@ -110,7 +155,8 @@ function drawSpots() {
 // ---- keys: left and right within a row, up and down between the flights, the buttons, the hours and the slider
 const seen = el => el.offsetParent !== null || el.closest("#spots");
 const flights = () => ($("painted").hidden ? [...boardEl.querySelectorAll("[data-flight]")] : [...$("spots").children].sort((a, b) => a.dataset.n - b.dataset.n));
-const lines = () => [flights(), [...bar.querySelectorAll(".deck button, #dvr-admin, #dvr-close")].filter(seen), [...bar.querySelectorAll("[data-at]")].filter(seen), [bar.querySelector("input")].filter(seen)];
+const lines = () => [flights(), [...bar.querySelectorAll(".deck button, #dvr-admin, #dvr-close")].filter(seen), [...bar.querySelectorAll("[data-at]")].filter(seen), [bar.querySelector("input")].filter(seen),
+  ...[...$("wants").children].map(row => [...row.children].filter(seen))].filter((r, i) => i < 1 || r.length);
 const MEDIA = { MediaPlayPause: "toggle", MediaPlay: "play", MediaPause: "pause", MediaFastForward: "forward", MediaTrackNext: "forward", MediaRewind: "back", MediaTrackPrevious: "back", MediaStop: "live", l: "live", L: "live" };
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !document.hasFocus()) return;
@@ -133,6 +179,7 @@ addEventListener("keydown", e => {
   const row = rows.findIndex(r => r.includes(here)), to = el => { el?.focus({ preventScroll: el.closest("#spots") }); if (el && !el.closest("#spots")) el.scrollIntoView({ block: "nearest", inline: "nearest" }); };
   if (way) return to(row < 0 ? rows[0][0] || rows[1][0] : rows[row][Math.max(0, Math.min(rows[row].length - 1, rows[row].indexOf(here) + way))]);
   if (turn > 0 && row < 1) { wake(); rows = lines(); return to(rows[1][1]); }
+  if (turn < 0 && row === 0 && watch.wants) { wake(); return to($("wants").querySelector("button")); }   // up from the flights, as on the display
   const next = rows[row + turn];
   if (row < 0) return to(rows[0][0]);
   if (next && next.length) to(next.find(b => b.getAttribute("aria-pressed") === "true") || next[row + turn === 1 ? 1 : 0]);

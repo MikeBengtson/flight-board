@@ -535,7 +535,10 @@ def background(p, s, w, h, k, S, spot):
     """The scene of a flight. spot is the place for a landmark, from free()."""
     seed = int(p["hex"].encode().hex(), 16) % 9973
     place = beyond(p)
-    mark, kind = landmarks.find(place) or (None, setting_for(place, seed))
+    mark, kind = landmarks.find(place) or (None, None)
+    kind = kind or setting_for(place, seed)
+    if kind == "city" and mark and mark.startswith("small"):   # a small town has no towers behind it
+        kind = "mount"
     wx = p.get("weather") if s.look["weather"] == "on" and p.get("route") else None
     return scene(s.st, kind, (round(w * k), round(h * k)), s.n, wx and wx["sky"], wx and wx["wind"], s.night, seed, S,
                  mark, (spot[0] / w, spot[1] / w, spot[2] / h, spot[3] / h))

@@ -307,7 +307,7 @@ The airport view is the best one to copy: `board/airfield.py` gathers its facts 
 
 ### Add a city
 
-Casual posters show a landmark of the city where the flight goes, or where an arrival comes from. An airport without one gets plain land.
+Casual posters show a landmark of the city where the flight goes, or where an arrival comes from. A city without one gets a small, medium or large skyline. `LARGE` and `MEDIUM` in `board/landmarks.py` list the airports of the bigger cities; every other airport counts as a small town.
 
 1. **Give it a line** in `CITIES` in `board/landmarks.py`: its airport codes, the drawing, the land (`city`, `beach`, `mount` or `desert`), then the city and its symbol. An airport may stand on one line only, so take it off its old line. Several cities may share a drawing.
 

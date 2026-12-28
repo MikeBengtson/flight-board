@@ -255,7 +255,7 @@ figcaption .pill { font-size: .74em; flex: none; }
 
 /* The recorder's bar, and the details of one flight, over whatever the board shows. */
 body.mouse { cursor: auto; }
-#dvr { position: fixed; inset: auto 0 0; z-index: 8; padding: 10px 16px calc(8px + env(safe-area-inset-bottom)); background: #0b1220f2; border-top: 1px solid #ffffff33; font: 16px/1.35 B612, sans-serif; transform: translateY(102%); visibility: hidden; transition: transform .25s, visibility .25s; cursor: auto; display: flex; align-items: flex-start; gap: 16px;
+#dvr { position: fixed; inset: auto 0 0; z-index: 8; padding: 10px 16px calc(8px + env(safe-area-inset-bottom)); background: #0b1220f2; border-top: 1px solid #ffffff33; font: 16px/1.35 B612, sans-serif; transform: translateY(102%); visibility: hidden; transition: transform .25s, visibility .25s; cursor: auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 16px;
   --dvr-ink: #fff; --dvr-soft: #b9c5d6; --dvr-mark: #ffd34d; --dvr-mark-ink: #ffd34d; --dvr-on-mark: #0b1220; --dvr-key: #243249; --dvr-bar: #7fb4ea; --dvr-back: #0b1220; }
 #dvr.open, #dvr.past { transform: none; visibility: visible; }
 #dvr:not(.open) .more, #dvr:not(.open) .ways, #dvr:not(.open) .note:not(.told) { display: none; }
@@ -275,3 +275,11 @@ body.mouse { cursor: auto; }
 #sheet .does { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; } #sheet .does > * { flex: 1; min-height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: #2c3d58; color: #fff; font: inherit; text-decoration: none; text-align: center; cursor: pointer; }
 @media (max-width: 640px) { #dvr { padding: 8px 12px calc(6px + env(safe-area-inset-bottom)); background: #0b1220; } .ways { position: absolute; right: 12px; top: 98px; } #dvr.open .how, #dvr.open .note { padding-right: 150px; } #dvr.open:not(.past) .note { min-height: 42px; } .ways a, .ways button { min-height: 40px; padding: 0 11px; font-size: 14px; } body.taped { padding-bottom: 130px; } }
 @media (prefers-reduced-motion: reduce) { #dvr { transition: none; } }
+/* the display's view, range and last emergency, under the recorder */
+#wants { order: 3; flex: 1 0 100%; min-width: 0; }
+#wants > div { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+#wants button { min-height: 44px; padding: 0 14px; border: 2px solid transparent; border-radius: 10px; background: #243249; color: #fff; font: inherit; cursor: pointer; }
+#wants [aria-expanded=true], #wants [aria-pressed=true] { border-color: var(--dvr-mark); } #wants [aria-pressed=true] { font-weight: 700; }
+#wants :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#dvr:not(.open) #wants { display: none; }
+@media (max-width: 640px) { #wants > div { flex-wrap: nowrap; overflow-x: auto; padding: 3px; } #wants button { flex: none; white-space: nowrap; padding: 0 9px; font-size: 14px; } }

@@ -298,6 +298,20 @@ GUM SPN MAJ KWA PNI TKK KSA ROR; outrigger; beach; Micronesia: outrigger canoe
 """
 
 
+# Cities without a landmark of their own get a plain skyline, by size. LARGE: about 2 million people and more around the city. MEDIUM: from about 300,000.
+# Every other airport stands for a small town. A line in CITIES always comes first.
+LARGE = set("""THR IKA BGW DLC KMG URC KWE NNG HRB SJW TYN ZGC LHW KHN HAK WNZ LAD FIH KRT ALY HBE AMD PNQ LKO STV IDR NAG KAN PEW LYP MUX MHD IFN PLU ADB PRY HLA DLA NSI KMS HRE LUN BHZ DAM ALP
+CGQ SWA TAE DUR MPM CJB VTZ PAT""".split())
+MEDIUM = set("""ULN PLZ BUQ WDH GBE LLW TNR NDJ OUA NIM BKO CKY LBV BZV PNR ASM HGA MGQ JUB TIP BEN NKC FNA LPY SAH ADE EBL BSR NJF TBZ SYZ AWZ KER DHA DMM TIF AQJ TBS EVN KUT FRU DYU NQZ TSE MSQ
+KIV RMO LWO ODS HRK IEV DNK OZH SVX KZN UFA ROV KUF GOJ CEK OMS OVB KJA VOG KRR AAQ MRV PEE VVO IKT SIP KGD POZ WRO GDN KTW LCJ LUZ BTS KSC LJU ZAG SKP TIA TGD SJJ PRN CLJ TSR IAS
+VAR BOJ DRS HAJ BRE SVQ GRX BIO SCQ LCG OVD SDR RJK GOA VRN CAG AOI LIL NTE RNS SXB MPL BES NWI EXT SOU ABZ INV CWL TRD AAR AAL TMP TKU OUL MMX LNZ GRZ SZG VNO KUN DSA MME HUY ADA
+GZT ASR KYA SZF TZX DIY VAN IXC BBI GAU BHO TRV VNS RPR IXR IXM IXE IXB SXR ATQ BDQ RAJ UDR UPG PLM PKU PDG BDJ BPN PNK MDC JOG SRG SOC KNO BTH LOP DJJ JHB BKI KCH IPH KUA VTE HPH
+VII DLI CXR NHA DVO ILO BCD ZAM KWJ CJJ HIJ SDJ OKJ KMJ KOJ MYJ TAK NGS OIT KMI KCZ AOJ AKJ HKD NRA HET YNT JJN ZUH KWL LJG SYX BAV XNN NTL CBR HBA MCY TSV DUD HLZ MTR BGA PEI CUC
+SMR IBE NVA AXM ROS COR MDZ SLA NQN MDQ BHI GYN CGB CGR NAT MCZ JPA AJU THE SLZ BPS LDB MGF JOI UDI RAO PMW CBB SRE AQP TRU PIU CIX CCP PMC PUQ CJC ARI BLA PZO BRM CUL MXL PHC ENU
+QOW ILR JOS MBA KIS MWZ HGE BUJ BJM FBM GOM BKY VFA BUX KGE ELS GRJ MBX CIT NLA BFN HUI UIH PKZ LPQ MDL NYT""".split())
+VARIANTS = 3   # of each size: large1, large2 and large3 in board/drawings.py
+
+
 def read(table):
     """{airport: (drawing, land)} and [(airports, drawing, land, city, symbol)]."""
     codes, rows = {}, []
@@ -314,9 +328,16 @@ AIRPORTS, ROWS = read(CITIES)
 
 
 def find(place):
-    """(drawing, land) for one end of a route, or None. Some routes hold the four-letter code of a small American airport."""
+    """(drawing, land) for one end of a route, or None without one. land is None where the lay of the land decides (setting_for() in board/poster.py).
+    Some routes hold the four-letter code of a small American airport."""
     code = (place or {}).get("code") or ""
-    return AIRPORTS.get(code) or (AIRPORTS.get(code[1:]) if len(code) == 4 and code[0] == "K" else None)
+    if not code:
+        return None
+    found = AIRPORTS.get(code) or (AIRPORTS.get(code[1:]) if len(code) == 4 and code[0] == "K" else None)
+    if found:
+        return found
+    size = "large" if code in LARGE else "medium" if code in MEDIUM else "small"
+    return f"{size}{sum(map(ord, code)) % VARIANTS + 1}", "city" if size == "large" else None
 
 
 @lru_cache(maxsize=32)
