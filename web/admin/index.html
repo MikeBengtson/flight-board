@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flight board admin</title>
+<link rel="stylesheet" href="/dvr.css">
 <style>
 :root { --paper: #f4e7c8; --card: #fffaf0; --ink: #2c2024; --soft: #6a5650; --red: #a83a32; --orange: #d9622b; --gold: #f0a848; --teal: #1f6f78; --line: #dcc9a2; }
 * { box-sizing: border-box; }
@@ -53,11 +54,10 @@ nav button[aria-current] { color: #fff; font-weight: 700; box-shadow: inset 0 4p
 .row.tap:first-child { border-top: 0; } .row.tap::after { content: "›"; font-size: 26px; line-height: 1; opacity: .5; } .row.tap > b { margin-left: auto; white-space: nowrap; }
 #tray p .pill:first-child { margin-left: 0; }
 .row.tap[aria-expanded=true] { box-shadow: inset 5px 0 0 var(--teal); }
-#scrub { width: 100%; height: 44px; margin: 4px 0; padding: 0; accent-color: var(--teal); touch-action: pan-y; }
-.ends-of { display: flex; justify-content: space-between; } .ends-of b { font-size: 18px; }
+.dvr { --dvr-ink: var(--ink); --dvr-soft: var(--soft); --dvr-mark: var(--red); --dvr-mark-ink: var(--red); --dvr-on-mark: #fff; --dvr-key: #f1e3c4; --dvr-bar: var(--teal); --dvr-back: var(--card); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { width: auto; min-height: 46px; margin: 0; padding: 0 16px; border-radius: 99px; font-size: 16px; }
-.chips button::before { content: "○ "; } .chips [data-ago]::before { content: none; } .chips button[aria-pressed=true]::before { content: "● "; }
+.chips button::before { content: "○ "; } .chips button[aria-pressed=true]::before { content: "● "; }
 .chips button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
 #tray { position: fixed; inset: 0 0 0 auto; width: min(100vw, 480px); height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0 16px 28px; background: var(--paper, #f3e7cb); color: inherit; overflow-y: auto; overscroll-behavior: contain; }
 #tray::backdrop { background: rgb(20 14 18 / .5); }
@@ -172,8 +172,13 @@ button:disabled { opacity: .5; cursor: default; }
   </section>
   <section id="Display" hidden><div id="alert"></div><div id="past"></div><div id="chase"></div><div id="keys" class="knobs"></div>
     <div id="panes" role="group" aria-label="What to change"></div>
-    <div id="flights"><div id="paging" class="knobs"></div><div id="field"></div><div id="nowlist"></div><div id="replay" class="knobs"></div></div>
+    <div id="flights"><div id="paging" class="knobs"></div><div id="field"></div><div id="nowlist"></div></div>
     <div id="knobs" class="knobs" hidden></div></section>
+  <section id="DVR" hidden>
+    <h2>Recorder</h2><div class="box pad" id="deck"></div>
+    <small id="elsewhere" style="margin-top:8px"></small>
+    <div id="events"></div>
+  </section>
   <section id="Logbook" hidden>
     <div id="onscreen" class="state" hidden><b>The main screen is showing the logbook</b>
       <div class="pair"><button data-turn="-1">Previous page</button><button data-turn="1">Next page</button></div>
@@ -217,10 +222,6 @@ button:disabled { opacity: .5; cursor: default; }
       <button class="go">Save</button><button type="button" id="plans-drop" hidden>Remove the key</button>
       <small style="margin-top:8px">Optional. Without a key, flight details show the usual route. With your own FlightAware account and key they also show the filed route, times and gates. FlightAware charges about half a cent for each lookup, and the first $5 a month are free for personal use. One lookup is made when you open a flight. The board stops at the number above, and other programs with the same key count on top. The key stays on this Pi and is never shown again.</small>
     </form>
-    <form id="keep-tracks"><h2>Replay</h2>
-      <label for="replay-hours">Keep what the radio heard for</label><select id="replay-hours"><option value="0">Nothing, replay is off</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option></select>
-      <small style="margin-top:8px">A busy day takes about 25 MB. Older positions are deleted, and choosing less deletes the rest within a minute. The logbook is separate and keeps everything.</small>
-    </form>
     <form id="view"><h2>Clock</h2>
       <label for="timezone">Time zone</label><select id="timezone"></select>
       <button class="go">Save time zone</button>
@@ -241,9 +242,10 @@ button:disabled { opacity: .5; cursor: default; }
 <div id="undo" role="status" hidden><span id="did"></span><button id="undoit">Undo</button></div>
 <div id="toast" role="status" hidden></div>
 <nav id="nav" aria-label="Sections" hidden></nav>
+<script src="/dvr.js"></script>
 <script>
 "use strict";
-const $ = id => document.getElementById(id), TABS = ["Display", "Logbook", "Radio", "Settings", "System"];
+const $ = id => document.getElementById(id), TABS = ["Display", "DVR", "Logbook", "Radio", "Settings", "System"];
 let tab = "Display", watching, timer, hush, filled = false;
 // Names and callsigns come over the radio from strangers, so everything is escaped before it is shown.
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -371,7 +373,7 @@ function locked() {
 }
 function open(name) {
   if ($("nav").hidden) upgrade();
-  tab = name; $("pair").hidden = true; $("nav").hidden = $("where").hidden = false; filled = false; forgetUndo();
+  tab = name; dayAt = 0; $("pair").hidden = true; $("nav").hidden = $("where").hidden = false; filled = false; forgetUndo();
   TABS.forEach(t => { $(t).hidden = t !== name; });
   [...$("nav").children].forEach(b => b.textContent === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   scrollTo(0, 0); refresh(); fromBoard();
@@ -381,7 +383,7 @@ async function refresh() {
   clearTimeout(timer);
   const mine = tab, turn = ++latest;
   try {
-    const found = await api(mine === "Logbook" ? logPath() : mine === "Display" ? "remote" : mine.toLowerCase());
+    const found = await api(mine === "Logbook" ? logPath() : mine === "Display" ? "remote" : mine === "DVR" ? `dvr${Date.now() - dayAt > 15000 ? "?day=1" : ""}` : mine.toLowerCase());
     if (turn !== latest) return;   // something else was asked meanwhile: a late answer must not replace the newer one
     if (mine === "Display" || Date.now() - tray.press >= 1500) draw[mine](found);   // a finger is on a flight: drawing the list again now would lose the tap
     $("sub").textContent = "Connected";
@@ -390,7 +392,7 @@ async function refresh() {
     $("sub").textContent = "The board is not answering. Trying again.";
   }
   clearTimeout(timer);
-  timer = setTimeout(refresh, tab === "Display" ? 1000 : 5000);
+  timer = setTimeout(refresh, ["Display", "DVR"].includes(tab) ? 1000 : 5000);
 }
 
 function chart(points, key, unit, name) {
@@ -473,11 +475,11 @@ $("tray").onclick = e => { if (e.target === $("tray")) $("tray").close(); };   /
 $("tray-close").onclick = () => $("tray").close();
 $("tray-tv").onclick = () => openFlight(tray.hex);
 // Every list of flights opens the details, on any tab. Only a finger on a flight holds the list still.
-for (const list of [$("nowlist"), $("field"), $("chase"), $("replay"), $("Logbook"), $("Radio")]) {
+for (const list of [$("nowlist"), $("field"), $("chase"), $("events"), $("Logbook"), $("Radio")]) {
   list.onpointerdown = e => { if (e.target.closest("[data-flight]")) tray.press = Date.now(); };
   list.onpointerup = list.onpointercancel = () => { setTimeout(() => { tray.press = 0; }, 60); };
 }
-for (const list of [$("nowlist"), $("field"), $("replay"), $("Logbook"), $("Radio")]) list.addEventListener("click", e => { const b = e.target.closest("[data-flight]"); if (b) openFlight(b.dataset.flight); });
+for (const list of [$("nowlist"), $("field"), $("events"), $("Logbook"), $("Radio")]) list.addEventListener("click", e => { const b = e.target.closest("[data-flight]"); if (b) openFlight(b.dataset.flight); });
 // A flight tapped on the live board comes here with its number, after pairing if need be. Closing its details goes back there.
 function fromBoard() {
   const asked = location.hash.match(/^#flight=([0-9A-F]{6})$/);
@@ -514,17 +516,15 @@ function drawFollow() {   // the buttons in the sheet of one flight
   if ($("tray-follow")) put("tray-follow", f && f.hex === tray.hex ? `<div class="state"><b>Following ${whither(f)}</b><div>${esc(f.say)}</div><button data-chase="">Stop following</button></div>`
     : (may.here ? `<button class="go" data-chase="here">Follow into my airspace</button>` : "") + (may.airport ? `<button class="go" data-chase="airport">Follow to ${esc(may.airport)}</button>` : "") + (may.away ? `<button class="go" data-chase="away">Follow it out of ${esc(may.away)}</button>` : ""));
   const back = keys.s && keys.s.replay && keys.s.replay.now;
-  if ($("tray-replay")) put("tray-replay", back && back.hex === tray.hex ? `<button data-rewind="">Stop the replay</button>` : tray.kept ? `<button data-rewind="1">Replay this flight</button>` : "");
+  if ($("tray-replay")) put("tray-replay", back && back.hex === tray.hex ? `<button data-rewind="">Back to live</button>` : tray.kept ? `<button data-rewind="1">Replay this flight</button>` : "");
 }
 $("tray-body").onclick = e => {
   const b = e.target.closest("[data-chase], [data-rewind], [data-record]");
   if (b && "record" in b.dataset) { Object.assign(book, { view: "aircraft", id: tray.hex, rows: [] }); tray.back = false; $("tray").close(); open("Logbook"); }
-  else if (b) "rewind" in b.dataset ? rewind(b.dataset.rewind ? { hex: tray.hex } : { stop: true }) : chase(tray.hex, b.dataset.chase);
+  else if (b) "rewind" in b.dataset ? told(b.dataset.rewind ? { hex: tray.hex } : { press: "live" }) : chase(tray.hex, b.dataset.chase);
 };
 
-// ---- replay: what the radio heard in the last hours, on the display again
-const past = { hold: false, at: 0 };
-const SPEEDS = [1, 5, 15, 30, 60], AGO = [[900, "15 min"], [3600, "1 hour"], [10800, "3 hours"], [21600, "6 hours"], [43200, "12 hours"], [86400, "24 hours"], [172800, "2 days"], [259200, "3 days"]];
+// ---- the recorder: the DVR tab, and one line about it on the Display tab
 function moment(t) {
   const d = new Date(t * 1000), hour12 = !keys.s || keys.s.settings.clock_hours !== "24";
   return (d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString("en-US", { weekday: "short" }) + " ") + d.toLocaleTimeString("en-US", { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit", hour12 });
@@ -534,47 +534,26 @@ function drill(b) {   // the button starts a practice alert, or ends the one tha
   b.disabled = true;
   api("drill", { end }).then(() => { toast(end ? "The practice alert is over" : "The practice alert is on the display"); setTimeout(refresh, 1200); }, x => { b.disabled = false; toast(x.message); });
 }
-async function rewind(body) {
+async function rewind(body) {   // returns a problem in words, or null
   try {
     const was = keys.s && keys.s.replay && keys.s.replay.now, { replay: r } = await api("replay", body);
-    if (keys.s) keys.s.replay = r;
-    past.hold = false;
-    if (!was !== !r.now) toast(r.now ? "The replay is on the display" : "The display is live again");
-    if (keys.s) { drawPast(keys.s); drawFollow(); }
+    if (keys.s) { keys.s.replay = r; drawPast(keys.s); drawFollow(); }
+    if (!was !== !r.now) toast(r.now ? "The recording is on the display" : "The display is live again");
     refresh();
-  } catch (x) { past.hold = false; toast(x.message); }
+    return null;
+  } catch (x) { return x.message; }
 }
+const told = async body => { const problem = await rewind(body); if (problem) toast(problem); };
+const dvr = new Dvr($("deck"), rewind);
+let dayAt = 0;
 function drawPast(s) {
-  const r = s.replay, now = r && r.now, some = r && has(r.first) && has(r.last) && r.last - r.first >= 60;
-  put("past", now ? `<div class="state" role="status"><b>${now.name ? `Replaying ${esc(now.name)}` : "Replaying the past"}</b><div id="past-say"></div><div class="pair"><button data-past="${now.paused ? "play" : "pause"}">${now.paused ? "Play" : "Pause"}</button><button class="go" data-past="stop">Back to live</button></div></div>` : "");
-  if (now) $("past-say").textContent = now.say;
-  if (!r) return put("replay", "");
-  const events = (r.events || []).length ? `<h2>Emergencies</h2><small>Always recorded, from 10 minutes before to 5 minutes after.</small><div class="box">${r.events.map(v => `<div class="row"><button class="named" data-flight="${esc(v.hex)}" aria-haspopup="dialog">${esc(v.name || v.hex)}<small>${moment(v.first)}, squawk 7700</small></button><button style="width:auto;margin:0;padding:0 16px" data-event="${v.first}" data-hex="${esc(v.hex)}">Replay</button></div>`).join("")}</div>` : "";
-  const elsewhere = !now && !["radar", "airspace"].includes(seen(s)), length = some ? r.last - r.first : 0;
-  put("replay", `<h2>Replay</h2>` + (!r.hours ? `<small>Replay is off. Choose how many hours to keep under Settings.</small>` : !some ? `<small>The board remembers what it hears from now on. Come back in a few minutes.</small>`
-    : `<div class="chips" role="group" aria-label="Start again from">${AGO.filter(([a]) => a <= length + 60).map(([a, w]) => `<button data-ago="${a}">${w} ago</button>`).join("")}</div>
-      <input id="scrub" type="range" step="10" aria-label="Moment to show"><div class="ends-of"><small id="scrub-from"></small><b id="scrub-at"></b><small>Now</small></div>
-      ${now ? `<h2>Speed</h2><div class="chips" role="group" aria-label="Speed">${SPEEDS.map(v => `<button data-speed="${v}" aria-pressed="${now.speed === v}">${v === 1 ? "Normal" : `${v}×`}</button>`).join("")}</div>` : ""}
-      <small style="margin-top:8px">Only what the radio really heard is shown.${elsewhere ? " A replay switches the display to the 3D airspace, and back when it ends." : ""}</small>`)
-    + events);
-  const bar = $("scrub");
-  if (!bar) return;
-  bar.min = Math.floor(r.first); bar.max = Math.ceil(r.last);
-  $("scrub-from").textContent = moment(r.first);
-  if (past.hold) return;   // a finger is on it
-  bar.value = now ? now.when : r.last;
-  $("scrub-at").textContent = now ? moment(now.when) : "";
+  const now = s.replay && s.replay.now;
+  put("past", now ? `<div class="state" role="status"><b>${now.name ? `Recorded: ${esc(now.name)}` : "Recorded, not live"}</b><div id="past-say"></div><div class="pair"><button data-past="dvr">Open the DVR</button><button class="go" data-past="live">Back to live</button></div></div>` : "");
+  if (now) $("past-say").textContent = `${now.clock}, ${now.how}`;
 }
 $("practice").onclick = e => { const b = e.target.closest("[data-drill]"); if (b) drill(b); };
-$("past").onclick = e => { const b = e.target.closest("[data-past]"); if (b) rewind(b.dataset.past === "stop" ? { stop: true } : { pause: b.dataset.past === "pause" }); };
-$("replay").onclick = e => {
-  const b = e.target.closest("button");
-  if (!b || b.dataset.flight) return;
-  if (b.dataset.event) rewind({ event: Number(b.dataset.event), hex: b.dataset.hex });
-  else if (b.dataset.ago) rewind({ ago: Number(b.dataset.ago) }); else rewind({ speed: Number(b.dataset.speed) });
-};
-$("replay").oninput = e => { if (e.target.id === "scrub") { past.hold = true; $("scrub-at").textContent = moment(e.target.value); } };
-$("replay").onchange = e => { if (e.target.id === "scrub") rewind({ [keys.s.replay && keys.s.replay.now ? "seek" : "at"]: Number(e.target.value) }); };
+$("past").onclick = e => { const b = e.target.closest("[data-past]"); if (b) b.dataset.past === "live" ? told({ press: "live" }) : open("DVR"); };
+$("events").onclick = e => { const b = e.target.closest("[data-event]"); if (b) told({ event: Number(b.dataset.event), hex: b.dataset.hex }); };
 
 const HEARD = `<svg class="heard" viewBox="0 0 120 100" role="img" aria-label="Received by your radio"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"><path d="M60 34 39 96M60 34l21 62M47 72h26M77 17a25 25 0 0 1 0 34M43 17a25 25 0 0 0 0 34M92 4a45 45 0 0 1 0 60M28 4a45 45 0 0 0 0 60"/></g><circle cx="60" cy="34" r="9" fill="currentColor"/></svg>`;
 // ---- the airport view: who comes and goes, the weather and the runways
@@ -739,6 +718,13 @@ $("keys").onclick = $("knobs").onclick = $("paging").onclick = e => {
 $("knobs").onchange = e => { const k = e.target.dataset.flip; if (k) send({ [k]: e.target.checked ? "on" : "off" }, `${e.target.parentElement.textContent}: ${e.target.checked ? "on" : "off"}`); };
 
 const draw = {
+  DVR(s) {
+    if (s.hours) dayAt = Date.now();
+    if (keys.s) { keys.s.replay = s; drawFollow(); }
+    dvr.show(s);
+    $("elsewhere").textContent = "Always recording what your radio hears, for the last 24 hours. Playback is on the display" + (s.scope ? "." : ", which changes to the 3D airspace until it is live again.");
+    put("events", s.events.length ? `<h2>Emergencies</h2><small>Kept longer than 24 hours, from 10 minutes before to 5 minutes after.</small><div class="box">${s.events.map(v => `<div class="row"><button class="named" data-flight="${esc(v.hex)}" aria-haspopup="dialog">${esc(v.name || v.hex)}<small>${moment(v.first)}, squawk 7700</small></button><button style="width:auto;margin:0;padding:0 16px" data-event="${v.first}" data-hex="${esc(v.hex)}">Play</button></div>`).join("")}</div>` : "");
+  },
   Logbook: drawLog,
   Display(s) {
     if (waiting) return;   // a tap is on its way to the board: this answer may be older
@@ -788,7 +774,6 @@ const draw = {
     if (s.timezone && ![...zones].some(z => z.endsWith("|" + s.timezone))) zones.add(`${s.timezone}|${s.timezone}`);
     $("timezone").innerHTML = (s.timezone ? "" : `<option value="">Use the Pi's own setting</option>`) + [...zones].map(z => { const [n, v] = z.split("|"); return `<option value="${esc(v)}"${v === s.timezone ? " selected" : ""}>${esc(n)}</option>`; }).join("");
     ["latitude", "longitude"].forEach(k => { $(k).value = s[k] ?? ""; });
-    $("replay-hours").value = String(s.replay_hours ?? 24);
     filled = true;
   },
   System(s) {
@@ -936,8 +921,6 @@ function drawPlans(p) {
 }
 const keepPlans = async (body, words) => { try { const { plans } = await api("plans", body); $("plans-key").value = ""; document.activeElement?.blur(); drawPlans(plans); toast(words); } catch (x) { toast(x.message); } };
 $("plans").onsubmit = e => { e.preventDefault(); const key = $("plans-key").value.trim(); keepPlans({ limit: $("plans-limit").value, ...(key ? { key } : {}) }, "Saved. Open a flight on the Display tab to try it."); };
-$("keep-tracks").onsubmit = e => e.preventDefault();
-$("replay-hours").onchange = async e => { try { await api("settings", { replay_hours: e.target.value }); toast("Saved"); } catch (x) { toast(x.message); filled = false; refresh(); } };
 $("plans-drop").onclick = () => keepPlans({ key: "" }, "The key is removed");
 // ---- which receiver the board listens to
 const ears = { now: "", placed: false, found: null };

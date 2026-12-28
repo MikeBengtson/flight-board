@@ -1,0 +1,32 @@
+/* The recorder's controls. The DVR tab and the live board both use them; each sets the colors. */
+.dvr { --step: 8px; color: var(--dvr-ink); font-variant-numeric: tabular-nums; }
+.dvr button { font: inherit; color: inherit; cursor: pointer; }
+.dvr .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dvr .badge { font-weight: 700; font-size: 14px; letter-spacing: .04em; padding: 3px 9px; border-radius: 6px; border: 2px solid var(--dvr-mark); color: var(--dvr-mark-ink); }
+.dvr .badge.past { background: var(--dvr-mark); color: var(--dvr-on-mark); }
+.dvr .clock { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.dvr .how { font-weight: 600; }
+.dvr .deck { display: flex; gap: 8px; }
+.dvr .deck button { width: auto; min-width: 60px; min-height: 48px; margin: 0; padding: 0 14px; border: 2px solid transparent; border-radius: 10px; background: var(--dvr-key); display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 700; }
+.dvr .deck svg { width: 26px; height: 18px; fill: currentColor; flex: none; }
+.dvr .deck .fast { border-color: var(--dvr-mark); color: var(--dvr-mark-ink); }
+.dvr .note { margin: 0; min-height: 1.4em; font-size: 15px; color: var(--dvr-soft); } .dvr .note.told { color: var(--dvr-mark-ink); font-weight: 600; } .dvr .note a { color: inherit; }
+.dvr .slices { display: flex; gap: 2px; overflow-x: auto; margin: 6px 0; padding: 3px; scrollbar-width: thin; }
+.dvr .slices button { flex: 1 0 50px; min-height: 58px; margin: 0; padding: 4px 2px 3px; border: 0; border-radius: 5px; background: var(--dvr-key); display: flex; flex-direction: column; align-items: stretch; gap: 3px; font-size: 13px; line-height: 1.2; white-space: nowrap; text-align: center; }
+.dvr .slices svg { display: block; width: 100%; height: 26px; margin-top: auto; }
+.dvr .slices [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--dvr-mark); font-weight: 700; }
+.dvr svg .n { fill: var(--dvr-bar); } .dvr svg .none { fill: url(#dvr-none); }
+.dvr [hidden] { display: none; }
+.dvr .hour { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; gap: 12px; } .dvr .hour span { white-space: nowrap; } .dvr .hour span:last-child { overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--dvr-soft); }
+.dvr .graph { position: relative; padding: 4px 0 0; }
+.dvr .graph svg { display: block; width: 100%; height: 74px; border-bottom: 1px solid var(--dvr-soft); overflow: visible; }
+.dvr .graph .most { position: absolute; left: 0; top: 2px; font-size: 12px; line-height: 1; padding: 1px 3px; background: var(--dvr-back); color: var(--dvr-soft); }
+.dvr .graph .gap { position: absolute; top: 32px; transform: translateX(-50%); font-size: 13px; line-height: 1; padding: 3px 7px; background: var(--dvr-back); white-space: nowrap; pointer-events: none; }
+.dvr .graph .at { position: absolute; top: 0; bottom: 32px; width: 2px; margin-left: -1px; background: var(--dvr-ink); pointer-events: none; }
+.dvr .graph input { -webkit-appearance: none; appearance: none; display: block; width: calc(100% + 26px); height: 32px; min-height: 32px; margin: -14px -13px 0; padding: 0; border: 0; background: none; position: relative; touch-action: pan-y; cursor: pointer; }
+.dvr .graph input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--dvr-back); background: var(--dvr-mark); box-shadow: 0 0 0 2px var(--dvr-ink); }
+.dvr .graph input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--dvr-back); background: var(--dvr-mark); box-shadow: 0 0 0 2px var(--dvr-ink); }
+.dvr .ticks { position: relative; height: 18px; font-size: 13px; color: var(--dvr-soft); } .dvr .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; } .dvr .ticks span:first-child { transform: none; } .dvr .ticks span:last-child { transform: translateX(-100%); }
+.dvr :focus-visible { outline: 3px solid var(--dvr-ink); outline-offset: 2px; }
+.dvr .slices :focus-visible { outline-offset: -3px; }
+@media (max-width: 480px) { .dvr .deck { width: 100%; } .dvr .deck button { flex: 1; min-width: 0; padding: 0 6px; } }

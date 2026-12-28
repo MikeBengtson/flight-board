@@ -81,7 +81,7 @@ class Details(unittest.TestCase):
 
     def test_every_list_on_the_phone_opens_them(self):
         loop = re.search(r"for \(const list of \[(.*?)\]\) list\.addEventListener", PAGE)[1]
-        self.assertEqual(set(re.findall(r'\$\("(\w+)"\)', loop)), {"nowlist", "field", "replay", "Logbook", "Radio"})
+        self.assertEqual(set(re.findall(r'\$\("(\w+)"\)', loop)), {"nowlist", "field", "events", "Logbook", "Radio"})
 
     def test_the_pictures_know_where_their_flights_are(self):
         b = self.board()

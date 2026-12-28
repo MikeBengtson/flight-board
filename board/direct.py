@@ -21,9 +21,9 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 
-from . import depth, fieldview
+from . import depth, fieldview, landmarks
 from . import look as looks
-from . import poster, qr, scope, signs, sweep
+from . import poster, qr, scope, signs, sweep, tape
 from .pen import flag, load
 from .scenery import SHIFTS, shifted
 
@@ -80,7 +80,7 @@ class Painter:
     maker draws posters outside this program, so that numbers keep moving meanwhile. Without one they are drawn right here.
     """
 
-    def __init__(self, size, web, look=None, night=False, maker=None, view="list", few=False, alert=False):
+    def __init__(self, size, web, look=None, night=False, maker=None, view="list", few=False, alert=False, bar=False):
         (self.w, self.h), self.few = size, few
         self.web, self.maker = Path(web), maker
         self.look, self.night = looks.tidy(look or {}), night
@@ -108,6 +108,8 @@ class Painter:
         self.foot = round(min(self.w, self.h) * .04) if self.slim else self.band * (2 if self.upright and self.look["qr_codes"] == "on" else 1)
         if alert:   # an alert needs room, also where the panel is off
             self.foot = max(self.foot, self.band)
+        if bar:   # so does the recorder
+            self.foot = max(self.foot, self.band * (2 if self.upright else 1))
         self.view, self.flights = view, {}   # the flights on screen, by hex
         if view in ("radar", "airspace", "airport"):
             self.live = scope.Live(view, self.w, self.h - self.foot, self.look, maker, few)
@@ -793,7 +795,7 @@ class Painter:
         im.paste(self.fg, (round(x), round(low - m.height)), m.point(lambda v: v * 45 // 100))
         return m.width
 
-    def footer(self, clock, date, panel, more, source, radio=False):
+    def footer(self, clock, date, panel, more, source, radio=False, live=True):
         """The status panel: time, totals, and codes that open the admin page and the live board on a phone. radio: mark it with the antenna."""
         im = Image.new("RGB", (self.w, self.foot), self.bg)
         d, edge = ImageDraw.Draw(im), self.w * .016
@@ -834,6 +836,9 @@ class Painter:
         self.text(d, corner, self.foot - f * .1, about, f * .11, faint, anchor="rs")
         words = "   ".join(w for w in (more, source) if w)
         over = self.antenna(im, edge, self.foot - f * .06, f * .27) + f * .1 if radio else 0
+        if radio and live:
+            self.text(d, edge + over, self.foot - f * .1, "Live", f * .13, self.dim)
+            over += d.textlength("Live", font=self.font(f * .13)) + f * .2
         over = 0 if below else over   # an upright screen has it below, in the corner
         self.fitted(d, edge + over, f * .86, words, f * .15, self.mark if "Code " in more else self.dim, room - f * .12 - over - (0 if codes or below else d.textlength(about, font=self.font(f * .11)) + f * .2))
         return im
@@ -898,7 +903,7 @@ class Painter:
         """What a poster's still part depends on."""
         w = p.get("weather")
         return (size, p["hex"], p["flight"], p.get("airline"), p.get("kind"), p.get("new"), p.get("homebound"), p.get("outbound"), p["type_name"], p["picture"], poster.headline(p),
-                poster.faces_right(p), str(p.get("route")), poster.weather_words(p, self.look), w and w["wind"] // 8)
+                poster.faces_right(p), str(p.get("route")), landmarks.find(poster.beyond(p)), poster.weather_words(p, self.look), w and w["wind"] // 8)
 
     def ready(self, rows, size, soon=()):
         """Starts drawing posters that are missing. True when all of rows can be shown."""
@@ -974,6 +979,15 @@ class Painter:
             yield i, "empty", boxes[i], lambda: Image.new("RGB", size, self.bg), None
 
     def frame(self, s, clock, date=""):
+        """What _frame() says, with the recorder's bar in place of the status panel while it shows."""
+        for part in self._frame(s, clock, date):
+            if part[0] == "foot" and taped(s):
+                bar = {**s["bar"], "note": s.get("notice") or s["bar"]["note"] or (s.get("alert") and f"{s['alert']['title']}: {s['alert']['name']}")}
+                yield "foot", ("bar", clock, repr(bar)), part[2], lambda: tape.panel(self, bar, clock), None
+            else:
+                yield part
+
+    def _frame(self, s, clock, date=""):
         """Yields (area, what it shows, (left, top, width, height), draw, part) for each area of the screen.
 
         part is (top, what the rest shows, draw) when only the lower part needs sending while the rest stays the same.
@@ -1040,13 +1054,19 @@ class Painter:
         if s.get("view") == "airport" and s.get("field") and src != "demo":
             near = s["field"]
             radio, source = bool(near["heard"]) and src == "receiver", f"Online data from {near['source']}" if near["source"] else ""
-        yield "foot", (clock, date, repr(panel), more, source, radio), foot, lambda: self.footer(clock, date, panel, more, source, radio), None
+        live = not s.get("recorded")   # the browser lays its own bar over a playback, so this panel stays
+        yield "foot", (clock, date, repr(panel), more, source, live, radio), foot, lambda: self.footer(clock, date, panel, more, source, radio, live), None
 
 
     @staticmethod
     def told(s):
         """The alert, with the code for pairing a phone when that is wanted too."""
         return {**s["alert"], "note": ".  ".join(w for w in (s["alert"]["note"], s.get("notice")) if w)}
+
+
+def taped(s):
+    """True while the recorder's bar shows. An emergency that is going on now comes first."""
+    return bool(s.get("bar")) and not (s.get("alert") and not s["alert"]["replay"])
 
 
 def quiet_sky(s, tracking):
@@ -1263,6 +1283,8 @@ class Screen:
         self.out, self.painter, self.key = self.glass, None, None
         self.tray = None   # (flight, what it shows, the live numbers) while one is open
         self.page = 1
+        self.chosen, self.framed = None, None   # the flight chosen with a remote, and what is under the frame around it
+        self.hurry = lambda: False   # True when somebody has pressed a key and waits for the next picture
         self.shown, self.tiles = {}, {}   # hex -> (box, packed image) of each flight on screen, in order
         self.marks, self.listen, self.told = {}, None, 0   # the signs on each flight and the alert. listen(then): who has been heard since then
         self.moved, self.moves = 0, []   # for browsers: how often flights have changed places, and how they did the last time
@@ -1271,18 +1293,18 @@ class Screen:
     def wear(self, state):
         """Takes on the look that the state asks for."""
         look = looks.worn(state.get("look") or {}, state.get("view", "list"))
-        key = tuple(look[n] for n in looks.SCREEN if n not in ("light", "view")), bool(state.get("night")), state.get("view", "list"), bool(state.get("alert"))
+        key = tuple(look[n] for n in looks.SCREEN if n not in ("light", "view")), bool(state.get("night")), state.get("view", "list"), bool(state.get("alert")), taped(state) and (look["status_panel"] == "off" or self.glass.w < self.glass.h or look["screen"].startswith("portrait"))
         if key != self.key:
             self.key, how = key, look["screen"]
             self.still()
             self.out = self.glass if how == "landscape" else Turned(self.glass, how)
             self.shut()
-            self.painter = Painter((self.out.w, self.out.h), self.web, look, bool(state.get("night")), self.maker, state.get("view", "list"), getattr(self.real, "bits", 32) == 16, bool(state.get("alert")))
+            self.painter = Painter((self.out.w, self.out.h), self.web, look, bool(state.get("night")), self.maker, state.get("view", "list"), getattr(self.real, "bits", 32) == 16, bool(state.get("alert")), taped(state))
             self.beam_at = None
             if self.sweep and not (self.painter.live and self.painter.live.sweeping):
                 self.sweep.stop()
                 self.sweep, self.glass.told = None, lambda box: None
-            self.shown, self.tiles, self.marks = {}, {}, {}
+            self.shown, self.tiles, self.marks, self.framed = {}, {}, {}, None
             self.out.put(0, 0, self.out.pack(Image.new("RGB", (self.out.w, self.out.h), self.painter.bg)))   # clears the gaps between posters
 
     def update(self, state, clock, date=""):
@@ -1306,7 +1328,7 @@ class Screen:
         if [f[0] for f in flights] == [r["hex"] for r in state["rows"] if r]:   # new posters may still be on their way
             self.page = state.get("page", 1)
         self.tiles = {f[0]: self.tiles.get(f[0]) for f in flights}
-        self.marks = {k: m for k, m in self.marks.items() if k in self.tiles or k == "foot" and state.get("alert")}
+        self.marks = {k: m for k, m in self.marks.items() if k in self.tiles or k == "foot" and state.get("alert") and not taped(state)}
         for hexid, mark in self.marks.items():
             mark["p"] = self.painter.flights.get(hexid, mark["p"])
         for area, shows, box, draw, part in areas:
@@ -1326,11 +1348,50 @@ class Screen:
             self.out.put(box[0], box[1], packed)
             if flight:
                 self.tiles[shows[0]] = box, packed
-            if area == "foot" and state.get("alert"):
+            if area == "foot" and state.get("alert") and not taped(state):
                 self.marks["foot"] = {"p": None, "spots": [], "at": box[:2], "on": False, "red": (packed, self.out.pack(self.painter.alarm_panel(self.painter.told(state), clock, True)))}
             self.blink()
 
+        self.chosen = state.get("chosen")
+        self.point()
         self.lay(state.get("tray"))
+
+    def point(self):
+        """A frame around the flight that somebody has chosen with a remote. What lies under it is still in the finished pictures, so it goes without drawing anything again."""
+        live, box, art = self.painter.live, None, None
+        if self.chosen in self.tiles and self.tiles[self.chosen]:
+            box, art = self.tiles[self.chosen]
+        elif live and "radar" in self.shown and live.parts:
+            row = next((r for r in live.parts["rows"] if r[0] == self.chosen), None)
+            if row:
+                box = row[1:]
+        if self.framed and self.framed[0] != (self.chosen, box and tuple(box[:4])):
+            for x, y, under in self.framed[1]:
+                self.out.put(x, y, under)
+            self.framed = None
+        if not box:
+            return
+        x, y, w, h = (round(v) for v in box[:4])
+        x, y = max(0, x), max(0, y)
+        w, h, t = min(w, self.out.w - x), min(h, self.out.h - y), max(3, round(min(self.out.w, self.out.h) / 200))
+        spots = (0, 0, w, t), (0, h - t, w, t), (0, t, t, h - 2 * t), (w - t, t, t, h - 2 * t)
+        under = []
+        for a, b, c, e in spots:
+            if art:
+                part = art.crop((a, b, a + c, b + e))
+            else:
+                part = self.out.pack(self.behind(x + a, y + b, c, e))
+            under.append((x + a, y + b, part))
+            self.out.put(x + a, y + b, self.out.pack(Image.new("RGB", (c, e), self.painter.mark)))
+        self.framed = (self.chosen, tuple(box[:4])), under
+
+    def behind(self, x, y, w, h):
+        """A piece of the finished picture of a scope."""
+        live = self.painter.live
+        if live.scope:
+            left, top = live.scope.side[:2]
+            return live.parts["list"].crop((x - left, y - top, x - left + w, y - top + h))
+        return live.parts["whole"].crop((x, y, x + w, y + h))
 
     def dress(self, hexid, im, top=0, tall=None):
         """A finished picture of a flight, ready for the screen: faded if it has been quiet, with the signs of the radio, and in red in an emergency.
@@ -1463,10 +1524,10 @@ class Screen:
     def turn(self, until):
         """Keeps the radar moving until it is time for the next update."""
         live = self.painter.live if self.painter else None
-        while self.marks and not (live and "radar" in self.shown) and time.time() < until:
+        while self.marks and not (live and "radar" in self.shown) and time.time() < until and not self.hurry():
             self.blink()
             time.sleep(BLINK_S)
-        while live and "radar" in self.shown and time.time() < until:
+        while live and "radar" in self.shown and time.time() < until and not self.hurry():
             now, helper = time.time(), self.apart(live)
             self.blink()
             names = self.listen(self.told) if self.listen else {}
@@ -1483,6 +1544,8 @@ class Screen:
                         self.beam_at = "away"
                     elif live.parts["list"].tobytes() != self.listed:
                         self.out.put(*live.scope.side[:2], self.out.pack(live.parts["list"]))
+                    self.framed = None
+                    self.point()
                     self.listed = live.parts["list"].tobytes()
                     helper.show(live.parts, self.painter.look["screen"], (live.w, live.h), live.look)
                 if names and self.beam_at == "away":
@@ -1492,7 +1555,8 @@ class Screen:
             live.flash(names, now)
             if live.fresh() or live.parts and self.beam_at is None:
                 self.out.put(0, 0, self.out.pack(live.whole(now)))
-                self.beam_at = now
+                self.beam_at, self.framed = now, None
+                self.point()
             elif live.sweeping and live.parts:
                 x, y, im = live.turn(now, self.beam_at)
                 self.out.put(x, y, self.out.pack(im))
@@ -1586,7 +1650,7 @@ class Pictured:
             if size != self.key:
                 self.key, self.screen = size, Screen(Canvas(*size), self.web, MAKER)
             state = {**state, "beamless": True, "tray": state.get("tray") if shape == "wide" else None}   # the browser turns the beam itself, which is smoother, and a phone has its own tray
-            self.screen.update({**state, "look": {**look, "screen": "landscape"}, "notice": None}, *words_for(datetime.now(), look))
+            self.screen.update({**state, "look": {**look, "screen": "landscape"}, "notice": None, "chosen": None, "bar": None}, *words_for(datetime.now(), look))
             live = self.screen.painter.live
             if live and "radar" in self.screen.shown:
                 for _ in range(80):   # the first picture takes a moment
@@ -1652,7 +1716,7 @@ class Cards:
 
     def key(self, p, look, night):
         w = p.get("weather")
-        seen = (p["hex"], p["flight"], p.get("airline"), p.get("kind"), p.get("new"), p.get("homebound"), p.get("outbound"), p["type_name"], p["picture"], poster.headline(p), poster.faces_right(p), str(p.get("route")),
+        seen = (p["hex"], p["flight"], p.get("airline"), p.get("kind"), p.get("new"), p.get("homebound"), p.get("outbound"), p["type_name"], p["picture"], poster.headline(p), poster.faces_right(p), str(p.get("route")), landmarks.find(poster.beyond(p)),
                 poster.weather_words(p, look), w and w["wind"] // 8, night, [look[k] for k in ("style", "mode", "palette", "weather", "new_pill", "kind_pill", "temperature_unit")])
         return hashlib.sha1(repr(seen).encode()).hexdigest()[:12]
 
@@ -1673,10 +1737,12 @@ class Cards:
 def run(board, web, out=None):
     screen = Screen(out or Framebuffer(), web, MAKER)
     screen.listen = lambda then: board.pulses.since(then) if board.cfg["look"]["radio_signs"] == "on" else {}
+    screen.hurry = board.redraw.is_set
     while True:
+        board.redraw.clear()
         started = time.time()
         shown = board.shown()
         screen.update({**shown, "notice": board.notice}, *words_for(datetime.now(), shown.get("look")))
         board.drawing = True
         screen.turn(started + 1)
-        time.sleep(max(.02 if screen.painter.live else .2, 1 - (time.time() - started)))
+        board.redraw.wait(max(.02 if screen.painter.live else .2, 1 - (time.time() - started)))

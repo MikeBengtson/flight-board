@@ -43,7 +43,7 @@ fi
 if [ "$MODE" = direct ]; then
   FLAGS=" --screen"
   # Hide the text cursor and stop the console from blanking the screen.
-  SCREEN_SETUP='SupplementaryGroups=video
+  SCREEN_SETUP='SupplementaryGroups=video input
 ExecStartPre=-+/bin/sh -c "TERM=linux setterm --blank 0 --powerdown 0 --cursor off --clear all > /dev/tty1"'
 else
   FLAGS="" SCREEN_SETUP=""

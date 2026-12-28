@@ -53,10 +53,11 @@ Open `http://NAME.local:8090/admin`, such as `http://flightpi.local:8090/admin`,
 
 | Tab | What it does |
 |---|---|
-| Display | Chooses what is on the display and how it looks: views, styles, day or night, range, units and more. Opens or follows a flight, and replays the last hours. Every tap works at once and can be undone |
+| Display | Chooses what is on the display and how it looks: views, styles, day or night, range, units and more. Opens or follows a flight. Every tap works at once and can be undone |
+| DVR | Plays back any moment of the last 24 hours, or a recorded emergency |
 | Logbook | Every aircraft and type ever heard, with search and details. Sends any of it to the display, and brings the live flights back. |
 | Radio | Whether the dongle and antenna work, what to fix, signal strength, noise, messages per second, and how far you hear in each direction |
-| Settings | Your location, your airports, the receiver, a FlightAware key for filed flight plans, how long to keep flights for a replay, and the time zone |
+| Settings | Your location, your airports, the receiver, a FlightAware key for filed flight plans, and the time zone |
 | System | Setup progress, temperature, power supply, memory, version and updates, a code to sign in with SSH, buttons to restart or shut down the Pi, and a practice alert |
 
 The [help guide](../HELP.md#the-admin-page) shows each tab with pictures.

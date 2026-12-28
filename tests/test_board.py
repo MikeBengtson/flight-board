@@ -923,7 +923,7 @@ class Memories(unittest.TestCase):
         page = (ROOT / "web/admin/index.html").read_text()
         for name in look.CHOICES:
             self.assertRegex(page, rf"\b{name}\b", f"no control for {name}")
-        self.assertEqual(re.findall(r"TABS = (\[.*?\]);", page), ['["Display", "Logbook", "Radio", "Settings", "System"]'])
+        self.assertEqual(re.findall(r"TABS = (\[.*?\]);", page), ['["Display", "DVR", "Logbook", "Radio", "Settings", "System"]'])
         found = self.admin.get("remote")
         self.assertEqual((found["palettes"], found["few"], found["most"]), (look.PALETTES, look.FEW, look.MOST))
         self.assertFalse(self.admin.get("system")["practice"])

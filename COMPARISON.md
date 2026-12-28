@@ -15,14 +15,14 @@ Most projects in this field are a map in a browser, a panel that shows one plane
 - **The phone is a remote, not a second screen.** Tap a flight and its details open on the phone and slide in on the display together.
 - **A logbook for collectors.** Every type, aircraft and country your antenna has ever heard, with a **New** mark for a type's first visit and graphs of the last 24 hours.
 - **It looks after itself.** A ready-made card image sets itself up. Updates run the board's own tests on your Pi before they are used, and the old version comes back if the new one fails.
-- **Emergencies take over the display.** Squawk 7700 brings a red alert, the flight is followed, and the event is always recorded for a replay.
+- **Emergencies take over the display.** Squawk 7700 brings a red alert, the flight is followed, and the event is always recorded and can be played back.
 - **It says where facts come from.** Flights come from your own antenna or a receiver you already run. When a route is a guess or can't be confirmed, the board says so. No account is needed.
 
 ## Side by side
 
 | Project | What it is | Shows | Stronger than this board at |
 |---|---|---|---|
-| **This board** | Display for an HDMI screen, run from a phone | Several flights, radar, 3D airspace with terrain, an airport view, stats, replay | |
+| **This board** | Display for an HDMI screen, run from a phone | Several flights, radar, 3D airspace with terrain, an airport view, stats, a 24-hour DVR | |
 | [joemeyer76/flight-board](https://github.com/joemeyer76/flight-board) | Touch screen for a Pi 4 | The plane overhead, sky map, weather | Touch, photo frame, forecast, sun and moon, e-ink, a printable manual. Its aircraft pictures are used here too |
 | [gonzalu/FlightBoard](https://github.com/gonzalu/FlightBoard) | Dot-matrix panel in a browser, also by Chromecast | One flight at a time, or a radar with a tile for each aircraft | A true LED look, zooming radar, several receivers, filters, long-term receiver metrics |
 | [regis57/ZenithBoard](https://github.com/regis57/ZenithBoard) | Receiver, network feeder and wall for a tablet | One flight at a time, dot matrix or split-flap | Feeding five networks, emergency and receiver alerts, Telegram, Bluesky, 22 languages in its console |

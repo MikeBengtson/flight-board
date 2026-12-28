@@ -134,10 +134,9 @@ class Emergencies(unittest.TestCase):
 
 
 class TheRecording(unittest.TestCase):
-    def fly(self, hours, before=900, during=60, after=400, alert=True):
+    def fly(self, before=900, during=60, after=400, alert=True):
         t = tracks.Tracks()
         self.addCleanup(t.db.close)
-        t.hours = hours
         for s in range(0, before + during + after, 1):
             on = before <= s < before + during
             t.note([{"hex": "A00001", "lat": 33.7 + s / 1e4, "lon": -84.4, "callsign": "DAL1", "ground": False, "altitude": 9000, "rate": 0, "track": 90, "speed": 300, "speed_kind": "ground", "type": "B738",
@@ -145,26 +144,21 @@ class TheRecording(unittest.TestCase):
         t.flush()
         return t
 
-    def test_it_is_kept_with_replay_on_or_off(self):
-        for hours in (24, 0):
-            t = self.fly(hours)
-            e, = t.emergencies()
-            self.assertEqual((e["hex"], round(e["first"] - T), e["name"]), ("A00001", 900, "DAL1"))
-            r, now = tracks.Replay(t, {"lat": 33.1, "lon": -83.8}), T + 1400
-            self.assertIsNone(r.command({"event": e["first"], "hex": "A00001"}, now), hours)
-            self.assertTrue(r.on)
-            r.step(now + 1)
-            self.assertTrue([p for p in t.at(T + 930) if p["alert"]])
-            self.assertFalse([p for p in t.at(T + 700) if p["alert"]])
-            self.assertTrue(t.at(T + 500))   # and the way there
+    def test_it_is_kept_after_the_24_hours(self):
+        t = self.fly()
+        now = T + 3 * 86400
+        t.flush(now)
+        e, = t.emergencies()
+        self.assertEqual((e["hex"], round(e["first"] - T), e["name"]), ("A00001", 900, "DAL1"))
+        r = tracks.Replay(t, {"lat": 33.1, "lon": -83.8})
+        self.assertIsNone(r.command({"event": e["first"], "hex": "A00001"}, now))
+        self.assertIsNotNone(r.step(now + 1))
+        self.assertTrue([p for p in t.at(T + 930) if p["alert"]])
+        self.assertFalse([p for p in t.at(T + 700) if p["alert"]])
+        self.assertTrue(t.at(T + 500))   # and the way there
 
     def test_practice_is_never_recorded(self):
-        self.assertEqual(self.fly(24, alert="drill").emergencies(), [])
-
-    def test_with_replay_off_nothing_else_stays(self):
-        t = self.fly(0, during=0)
-        self.assertEqual((t.emergencies(), t.span()), ([], (None, None)))
-        self.assertEqual(t.db.execute("select count(*) from events").fetchone()[0], 0)
+        self.assertEqual(self.fly(alert="drill").emergencies(), [])
 
 
 class TheMarks(unittest.TestCase):

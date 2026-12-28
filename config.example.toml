@@ -42,6 +42,3 @@ from = "https://github.com/MikeBengtson/flight-board/releases/latest/download"
 [server]
 host = "127.0.0.1"    # use "0.0.0.0" to open the board from other devices at home. Only home addresses are answered.
 port = 8090
-
-[replay]
-hours = 24            # positions kept for a replay: 0 (nothing), 6, 12, 24, 48 or 72

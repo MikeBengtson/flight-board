@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from . import depth, signs
+from . import depth, landmarks, signs
 from .geo import NM_PER_MI
 from .look import ERAS, units
 from .livery import LETTERED, turned
@@ -517,11 +517,28 @@ def chart(pen, x, y, w, name, values, s, tall=68):
 
 
 # ---------- the two layouts
-def background(p, s, w, h, k, S):
+def free(p, art, k, x, y, left, right, top):
+    """Where a landmark can be seen behind a plane that is drawn at x, y: (left, right, top, upper edge of the body), all in design units.
+    That is over the front of the plane, because its tail stands high. All pictures have about the same shape."""
+    if not art:
+        return left, right, top, top + (right - left) * .5
+    room = (right - left) * .78
+    return (right - room, right, top, y + .43 * art.height / k) if faces_right(p) else (left, left + room, top, y + .43 * art.height / k)
+
+
+def beyond(p):
+    """The end of the route whose land a card shows: where an arrival comes from, or where any other flight goes. None without a route."""
+    return p.get("route") and p["route"]["origin" if (p.get("journey") or {}).get("way") == "arriving" else "destination"]
+
+
+def background(p, s, w, h, k, S, spot):
+    """The scene of a flight. spot is the place for a landmark, from free()."""
     seed = int(p["hex"].encode().hex(), 16) % 9973
-    place = p.get("route") and p["route"]["origin" if (p.get("journey") or {}).get("way") == "arriving" else "destination"]
-    kind, wx = setting_for(place, seed), p.get("weather") if s.look["weather"] == "on" and p.get("route") else None
-    return scene(s.st, kind, (round(w * k), round(h * k)), s.n, wx and wx["sky"], wx and wx["wind"], s.night, seed, S)
+    place = beyond(p)
+    mark, kind = landmarks.find(place) or (None, setting_for(place, seed))
+    wx = p.get("weather") if s.look["weather"] == "on" and p.get("route") else None
+    return scene(s.st, kind, (round(w * k), round(h * k)), s.n, wx and wx["sky"], wx and wx["wind"], s.night, seed, S,
+                 mark, (spot[0] / w, spot[1] / w, spot[2] / h, spot[3] / h))
 
 
 class Poster:
@@ -546,7 +563,10 @@ class Poster:
     def _casual(self, im, pen, p):
         s, w, st, top = self.s, self.w, self.s.st, self.top
         m = {"70": 14, "80": 10, "00": 10, "20": 10}.get(st, 0)
-        bg = background(p, s, w - 2 * m, top - m, self.k, self.S)
+        art = plane(p, self.web, *(v * self.k for v in self._art()))
+        x, y = (w - art.width / self.k) / 2 if art else 0, top * .36
+        left, right, high, low = free(p, art, self.k, x, y, 14, w - 14, 134)
+        bg = background(p, s, w - 2 * m, top - m, self.k, self.S, (left - m, right - m, high - m, low - m))
         if st in ("00", "20"):
             mask = Image.new("L", bg.size)
             ImageDraw.Draw(mask).rounded_rectangle([0, 0, bg.width - 1, bg.height - 1], (26 if st == "20" else 14) * self.k, fill=255)
@@ -555,9 +575,7 @@ class Poster:
             pen.paste(bg, m, m)
         if st == "80":
             pen.box(m, m, w - 2 * m, top - m, None, 0, WHITE, 3)
-        art = plane(p, self.web, *(v * self.k for v in self._art()))
         if art:
-            x, y = (w - art.width / self.k) / 2, top * .36
             if st in ("00", "20"):
                 shade = Image.new("RGBA", art.size, (10, 20, 60, 0))
                 shade.putalpha(art.getchannel("A").point(lambda v: round(v * .32)))
@@ -757,14 +775,14 @@ class Lane:
         s, w, k, top, st = self.s, self.w, self.k, self.top, self.s.st
         im = Image.new("RGB", self.size, s.paper)
         pen, m = Pen(im, k), 30
-        if s.casual:
-            pen.paste(background(p, s, w, self.h if self.phone else top + 143, k, self.S), 0, 0)
         split = s.casual or self.phone      # the plane has the left side for itself, from top to bottom
         wide_, high, tall = self._art()
         art = plane(p, self.web, wide_ * k, high * k)
         pw = art.width / k if art else 120
+        x, y = ((self.LEFT - pw) / 2 if split else m - 10), (tall - art.height / k if art else 0) / 2 + 4
+        if s.casual:
+            pen.paste(background(p, s, w, self.h if self.phone else top + 143, k, self.S, free(p, art, k, x, y, 8, self.LEFT - 8, 9)), 0, 0)
         if art:
-            x, y = ((self.LEFT - pw) / 2 if split else m - 10), (tall - art.height / k) / 2 + 4
             depth.under(im, art, x * k, y * k, 7 * k, 6 * k, .26 if s.casual else s.shade * 1.2)
             pen.paste(art, x, y)
         x, room = m + pw + 14, w - 2 * m - pw - (170 if s.dense else 10)

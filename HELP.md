@@ -1,6 +1,6 @@
 # Help guide
 
-- [The display](#the-display): [flight list](#each-flight), [radar and 3D airspace](#radar-and-3d-airspace), [map and terrain](#the-map-on-the-ground), [airport view](#airport-view), [following a flight](#follow-a-flight), [replay](#replay), [flight details](#flight-details), [stats](#stats), [your airports](#your-airports)
+- [The display](#the-display): [flight list](#each-flight), [radar and 3D airspace](#radar-and-3d-airspace), [map and terrain](#the-map-on-the-ground), [airport view](#airport-view), [following a flight](#follow-a-flight), [DVR](#dvr), [remote or keyboard](#remote-or-keyboard), [flight details](#flight-details), [stats](#stats), [your airports](#your-airports)
 - [The admin page](#the-admin-page): [remote, styles and memories](#display), [logbook](#logbook), [radio](#radio), [receiver](#receiver), [filed flight plans](#filed-flight-plans)
 - [Settings](#settings)
 - [Updates](#updates)
@@ -94,7 +94,7 @@ Pilots set the code 7700 for a general emergency. When your radio hears it for m
 1. The flight flashes red, in the style of the view.
 2. An alert takes the place of the panel along the bottom, in every view and on phones.
 3. The display switches to the 3D airspace with the flight's details open, and follows it. **Stop following** or choosing another view ends that, and the alert stays. A flight you followed before is followed again afterward.
-4. The event is recorded, from 10 minutes before to 5 minutes after, even if **Replay** is off. The last 50 are kept. Play one back under **Display**, **Emergencies**.
+4. The event is recorded, from 10 minutes before to 5 minutes after, and kept beyond the 24 hours of the [DVR](#dvr). The last 50 are kept. Play one back on the **DVR** tab, under **Emergencies**.
 
 The alert ends when the aircraft sends another code, or 2 minutes after it was last heard. Codes are sometimes set by mistake, so an alert doesn't prove that something is wrong. Never rely on it for safety.
 
@@ -179,16 +179,47 @@ Tap a flight on the **Display** tab. Its details offer the ways it can be follow
 - It ends by itself: 2 minutes after your radio loses a flight that you followed into your airspace, 5 minutes after a landing, or when nobody has heard the flight for a long time. The display then returns to the view you chose. **Stop following** or choosing another view ends it at once.
 - A flight that never comes within reach of your radio never shows up in your airspace. Nobody can promise that it will.
 
-### Replay
+### DVR
 
-![The radar during a replay, with the time it shows under the list](guide/replay.jpg)
+![The 3D airspace playing a recording at 4x, with the recorder's bar along the bottom: buttons, the hours of the day, and a graph of one hour](guide/replay.jpg)
 
-On the **Display** tab, under **Flights** and **Replay**, go back by an hour or more, or drag to any moment. Change the speed, pause, or return to live. To see one flight from start to end, open its details and tap **Replay this flight**.
+![Three phone screens: the DVR tab, the same recorder on the live board, and the details of a flight opened there](guide/phone-dvr.jpg)
 
-- It plays on the radar if that is on the display, and otherwise on the 3D airspace. The display says **Replay** with the time, so nobody takes it for live.
-- Only positions that your own radio heard are shown, at most one every 5 seconds for each aircraft. Stretches without any aircraft are skipped.
-- The board keeps the last 24 hours. Choose 6 to 72 hours, or nothing, under **Settings**. [Emergencies](#emergencies) are kept in any case. A busy day takes about 25 MB on the card.
-- The board goes on listening and filling the logbook during a replay.
+The board always records what your radio hears and keeps the last 24 hours. There is nothing to start. Recording goes on while you watch a recording, and after a restart.
+
+**Where it is:** on the **DVR** tab of the [admin page](#the-admin-page), on the [live board](#on-a-phone-or-computer) in a bar that hides itself, and on the display with a [remote or keyboard](#remote-or-keyboard). They all steer the same playback, and everyone sees the same moment. Anyone at home can look at it; only [paired](#pair-a-phone) phones can steer.
+
+| To do this | Use |
+|---|---|
+| Go to an hour | Tap it. Each hour shows its time and how busy it was |
+| Go to a moment in that hour | Drag the slider on the graph. It moves in steps of 10 seconds. The graph counts the different aircraft heard in each minute |
+| Play at normal speed, or pause | **Play** and **Pause** |
+| Go forward or back faster | **Forward** or **Back**. The first press is 2x, the next 4x, then 8x. Changing direction starts at 2x again |
+| Return to the present | **Live**, from anywhere |
+| See one flight from start to end | Open its [details](#flight-details) and tap **Replay this flight** |
+
+- **LIVE** or **RECORDED**, the time and the speed always show together, so nobody takes a recording for live.
+- **No recording** is hatched: the board was off, or the receiver was silent. Playback skips it and says so. A flat line at zero means that the board was listening and heard nobody. **Nothing known** marks hours before the board kept count.
+- A recording plays on the radar if that is on the display, and otherwise on the 3D airspace. Only positions that your own radio heard are shown, at most one every 2 seconds for each aircraft.
+- Going back stops at the oldest moment. A recording that catches up with the present turns live.
+- A day takes about 5 MB on the card with 10 aircraft in the air at a time, and about 32 MB with 60. The newest replaces the oldest, so it doesn't grow. A power cut loses at most the last minute.
+- [Emergencies](#emergencies) are kept for longer than 24 hours. Play them back on the **DVR** tab.
+
+### Remote or keyboard
+
+A USB keyboard, or a USB or wireless remote that acts as one, works the display without a phone. Plug it into the Pi. There is nothing to set up.
+
+| Key | What it does |
+|---|---|
+| **Left**, **Right** | Chooses a flight, which gets a frame. In the bar, moves to the next button, minute or hour |
+| **OK** or **Enter** | Opens the chosen flight's details, or presses the chosen button |
+| **Down**, **Up** | Goes down into the recorder's bar, to the graph and to the hours, and up again |
+| **Back** or **Esc** | Closes the details, then the bar |
+| **Play**, **Pause**, **Forward**, **Rewind**, **Stop** | The recorder, if the remote has these keys. **Stop** returns to live |
+
+The same keys work on the live board in a browser. There, **L** returns to live as well.
+
+**With the TV's own remote:** many TVs pass their arrows, OK, Back and play keys on through the HDMI cable (HDMI-CEC, which TV makers sell under names such as Anynet+, Simplink or Bravia Sync). Switch it on in the TV's menu. Computer monitors usually don't have it. This way was tested only with simulated messages, not yet with a real TV.
 
 ### Flight details
 
@@ -198,10 +229,14 @@ On the **Display** tab, under **Flights** and **Replay**, go back by an hour or 
 
 Tap a flight in any list. Its details slide in from the right on the display and open on the phone at once. These lists open them:
 
-- **Display** tab: every flight listed, arrivals and departures in the airport view, and **Emergencies** under **Replay**.
+- **Display** tab: every flight listed, and arrivals and departures in the airport view.
+- **DVR** tab: **Emergencies**.
 - **Logbook** tab: **Aircraft**, the latest aircraft of a type, and the intercepts of a country.
 - **Radio** tab: **Aircraft, strongest first**.
-- The live board on a phone or computer: a flight in the list, a line beside the radar or the airport, or an aircraft on the map. **Close** brings you back there. A phone or computer that is not [paired](#pair-a-phone) asks for the code first.
+- The live board on a phone or computer: a flight in the list, a line beside the radar or the airport, or an aircraft on the map. The details open right there, live or during a recording. Close them with **✕**, a tap beside them, or **Back**. This works without [pairing](#pair-a-phone), and changes nothing on the display.
+- The display itself, with a [remote or keyboard](#remote-or-keyboard).
+
+During a recording the details show only what the radio heard then.
 
 An aircraft that is not heard now shows what its latest flight here came to: closest, farthest, lowest, its route, and when it was last heard.
 
@@ -240,6 +275,8 @@ The numbers are counted again every 20 seconds. Hours before the logbook began s
 
 At home, open `http://NAME.local:8090`, where NAME is your Pi's name, such as `http://flightpi.local:8090`. A phone held upright shows each flight as a full-width lane in the style you chose. Sideways, and on a tablet or computer, you see the same picture as on the display.
 
+Tap a flight for its [details](#flight-details). Tap anywhere else for the [recorder](#dvr), which hides again by itself.
+
 ![The live board on two phones, in the 1970s and the 2010s style](guide/phone-board.jpg)
 
 ### The antenna's own live map
@@ -260,10 +297,11 @@ To remove every phone, use **System**, then **Forget all paired phones**.
 
 | Tab | What you can do |
 |---|---|
-| **Display** | Choose what is on the display and how it looks, tap a flight for its [details](#flight-details), and [replay](#replay) the last hours |
+| **Display** | Choose what is on the display and how it looks, and tap a flight for its [details](#flight-details) |
+| **DVR** | [Play back](#dvr) any moment of the last 24 hours, or a recorded [emergency](#emergencies) |
 | **Logbook** | Browse every aircraft and type ever heard, and send any of it to the display |
 | **Radio** | See whether the antenna works and what to fix |
-| **Settings** | Change your location, [your airports](#your-airports), the [receiver](#receiver), the key for [filed flight plans](#filed-flight-plans), how long to keep flights for a [replay](#replay), and the time zone |
+| **Settings** | Change your location, [your airports](#your-airports), the [receiver](#receiver), the key for [filed flight plans](#filed-flight-plans), and the time zone |
 | **System** | Check the Pi's health and version, choose whether updates install by themselves, restart or shut down, and start a [practice alert](#emergencies) |
 
 **Live board**, **Update location** and **Update the software** are at the top of every tab. What you type in Update location is sent to OpenStreetMap to find it. Changes show on the display at once.
@@ -286,8 +324,6 @@ The buttons at the top choose the view: Flight list, Radar, 3D airspace, [Airpor
 |---|---|
 | **Previous page**, **Next page** | Turns the flight list by hand. With **Newest first** it returns by itself after 45 seconds |
 | **On the display now**, and the flights below it | Tap one for its [details](#flight-details), on the phone and on the display. In the airport view, arrivals and departures come first |
-| **Replay** | [Plays back](#replay) the last hours |
-| **Emergencies** | [Plays back](#emergencies) a recorded emergency |
 
 #### Style & options
 
@@ -332,7 +368,7 @@ The board changes by itself, like a slideshow, for as long as this is on. Every 
 - **Something else** moves on at once.
 - **Keep this look** ends the slideshow and keeps what you see. **Save here** under **All views** puts it in a memory instead.
 - **A new surprise every**, under **Style & options**, sets the time from 1 to 60 minutes.
-- **It waits** while someone looks at a flight, the logbook or a replay, and during an [emergency](#emergencies).
+- **It waits** while someone looks at a flight, the logbook or a recording, and during an [emergency](#emergencies).
 - **What it leaves alone:** day or night, units, the order of the flights, the range of the radar, what is switched on or off, and how the screen hangs.
 - **To stop it,** choose any view. Your own styles are as you left them.
 
@@ -363,6 +399,7 @@ The airport view joins in only when you have an airport on [your list](#your-air
 
 For a display that hangs upright, choose a portrait direction under **Display**, **All views**, **How the screen hangs**.
 
+- **Casual posters show a landmark of the city** where the flight goes, or where an arrival comes from. Smaller places share one with their region, and unknown ones show plain land. [Add your own](EXTEND.md#add-a-city).
 - **Posters show the weather now at the airport where the flight lands.** It comes from the US National Weather Service. Without a recent report the sky is plain.
 - **Landing times are estimates** from distance and speed. A takeoff time shows only if your antenna heard the flight climb out.
 - **Company logos are not included**, because they belong to their owners. Names are written out instead. If you may use some, put them in a `logos` folder next to `board`; updates keep it. `MARKS` in `board/poster.py` lists the file names.
@@ -438,7 +475,6 @@ Most settings are on the admin page. All of these are in `flight-board.txt`:
 | `radar_style`, `radar_range` | A decade or `match`; `auto` or a distance such as `50` | match, auto |
 | `radar_map` | `off` hides the [map on the ground](#the-map-on-the-ground) | on |
 | `radar_terrain` | `off` hides the hills and valleys | on |
-| `replay_hours` | How long to keep flights for a [replay](#replay): 0, 6, 12, 24, 48 or 72 | 24 |
 | `radar_seconds` | How long an aircraft stays on the flight list, radar and 3D airspace after it was last heard | 30 |
 | `radar_flights` | The most aircraft drawn there, nearest first | 25 |
 | `airspace_style`, `stats_style`, `stats_palette` | The same for the 3D airspace and Stats: a decade or `match`, which follows the flight list. Stats can also be `classic`, and its colors are 1 to 4 | match, match, 1 |

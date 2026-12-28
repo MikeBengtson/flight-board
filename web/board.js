@@ -334,7 +334,9 @@ function draw(s) {
   set($("source"), s.status !== "ok" || !s.source || s.source === "receiver" ? "" : s.source === "demo" ? "Demo: invented flights" : `Online data from ${s.source}`);
   if (s.view === "airport" && s.source !== "demo") set($("source"), s.airport_online ? `Online data from ${s.airport_online}` : "");
   const byRadio = s.source !== "demo" && !["demo", "online"].includes(s.mode);   // the same rule as frame() in board/direct.py
-  $("radio").toggleAttribute("hidden", !(!phone.matches && s.logbook || s.view === "stats" ? byRadio : s.view === "airport" ? s.airport_radio && s.source === "receiver" : s.status === "ok" && s.source === "receiver"));
+  const byEar = (!phone.matches && s.logbook || s.view === "stats" ? byRadio : s.view === "airport" ? s.airport_radio && s.source === "receiver" : s.status === "ok" && s.source === "receiver");
+  $("radio").toggleAttribute("hidden", !byEar);
+  $("live").hidden = !byEar || !!s.recorded;
 }
 
 function drawPanel(p) {
@@ -382,16 +384,7 @@ function drawPainted(s) {
   }).catch(() => { img.hidden = $("beam").hidden = true; drawLamps(null); }).finally(() => { painting = false; });
 }
 
-// A tap on a flight opens its details on the admin page, which also shows them on the display and asks to pair the first time.
-const details = hex => { location.href = `admin#flight=${encodeURIComponent(hex)}`; };
-boardEl.onclick = e => { const el = e.target.closest("[data-flight]"); if (el) details(el.dataset.flight); };
-boardEl.onkeydown = e => { if (e.key === "Enter" && e.target.dataset.flight) details(e.target.dataset.flight); };
-let touch = [];
-$("paintlink").onclick = e => {   // the picture knows where its flights are. Anywhere else it leads to the admin page
-  const at = room($("painted")), x = (e.clientX - at.x) / at.w, y = (e.clientY - at.y) / at.h;
-  const hit = e.detail && touch.find(([, a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
-  if (hit) { e.preventDefault(); details(hit[0]); }
-};
+let touch = [];   // where each flight is in the picture. watch.js opens them
 
 // Where the picture is on the page: it is as large as fits, in the middle.
 function room(img) {
@@ -409,6 +402,7 @@ function drawLamps(live) {
     if (el.dataset.src !== src) el.src = el.dataset.src = src;
     el.style.cssText = `left:${at.x + x * at.w}px;top:${at.y + y * at.h}px;width:${w * at.w}px;height:${h * at.h}px`;
   });
+  drawSpots();
 }
 // When flights change places in the picture, each one travels there, as on the display.
 let moved = null, size = 0;
@@ -466,4 +460,4 @@ async function tick() {
   set($("date"), now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
   setTimeout(tick, 1000);
 }
-tick();
+addEventListener("DOMContentLoaded", tick);   // once watch.js is there too

@@ -305,6 +305,30 @@ The airport view is the best one to copy: `board/airfield.py` gathers its facts 
 
 5. Look at the flight list, radar, 3D airspace and stats, by day and by night, wide and upright.
 
+### Add a city
+
+Casual posters show a landmark of the city where the flight goes, or where an arrival comes from. An airport without one gets plain land.
+
+1. **Give it a line** in `CITIES` in `board/landmarks.py`: its airport codes, the drawing, the land (`city`, `beach`, `mount` or `desert`), then the city and its symbol. An airport may stand on one line only, so take it off its old line. Several cities may share a drawing.
+
+   ```text
+   GRQ; tulip; city; Groningen: tulip
+   ```
+
+2. **Draw it**, if no drawing fits, as a function in `board/drawings.py`. It stands on the ground at 0, is about 1 tall and has its middle at 0. Letters take the place of colors, because each style has its own: the top of that file lists them.
+
+   ```python
+   def tulip(a):
+       a.b("s", 0, 0, .05, .6)                               # stem: middle, lower edge, width, height
+       a.two(lambda: a.p("s", 0, .05, .3, .45, .12, .1))     # a leaf and its mirror image
+       a.p("a", -.22, .95, -.2, .6, 0, .5, .2, .6, .22, .95, .1, .8, 0, 1, -.1, .8)
+       a.tower("b", -.6, .3, .5)                             # a building with windows, far behind
+       a.tower("b", .6, .3, .4)
+   ```
+
+3. **Look at it** in all seven styles, by day and by night. Only the upper three quarters are sure to show above the plane, so put what people know the city by up there. Use no company logos and no real people.
+4. [Run the tests](#test-a-change). They draw every landmark in every style.
+
 ### Add a source of data
 
 If your receiver software writes an `aircraft.json` in the format of readsb or dump1090, no code is needed: see [Receiver](HELP.md#receiver).

@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from . import airfield, airports, alarm, demo, detail, look, pages, plugins, qr, receivers, surprise, terrain, tracks, update
+from . import airfield, airports, alarm, demo, detail, look, pages, plugins, qr, receivers, remote, surprise, terrain, tracks, update, watch
 from .admin import Admin, same_site
 from .airframes import Airframes
 from .feeds import Feed
@@ -48,7 +48,6 @@ FIELDS = {"latitude": ("location", "lat", float, -90, 90), "longitude": ("locati
 
 
 SWITCHES = ("web_page", "auto_update")
-KEPT = [str(h) for h in tracks.HOURS]   # how many hours of positions are kept for a replay
 
 
 def check_setting(name, value):
@@ -62,8 +61,6 @@ def check_setting(name, value):
         return (None, problem) if problem else (", ".join(codes), None)
     if name == "receiver":
         return receivers.tidy(value)
-    if name == "replay_hours":
-        return (int(value), None) if value in KEPT else (None, f"replay_hours can't be \u201c{value[:20]}\u201d. It should be one of: {', '.join(KEPT)}.")
     if name in look.CHOICES:
         known = {k.lower(): k for k in look.CHOICES[name][1]}
         if value.lower() in known:
@@ -93,7 +90,7 @@ def card_lines(path):
     for line in lines:
         name, _, value = line.split("#")[0].partition("=")
         name, value = name.strip().lower(), value.strip().strip("\"'").replace("\u2212", "-")
-        if value and (name in FIELDS or name in ("timezone", "airports", "receiver", "replay_hours") or name in SWITCHES or name in look.CHOICES):
+        if value and (name in FIELDS or name in ("timezone", "airports", "receiver") or name in SWITCHES or name in look.CHOICES):
             yield name, value
 
 
@@ -108,8 +105,6 @@ def put(cfg, name, value):
         cfg["airports"] = {"watch": value}
     elif name == "receiver":
         cfg.setdefault("data", {})["feeder"] = value
-    elif name == "replay_hours":
-        cfg.setdefault("replay", {})["hours"] = value
     elif name in look.CHOICES:
         cfg.setdefault("look", {})[name] = value
     elif name == "auto_update":
@@ -180,7 +175,7 @@ class Board:
         self.scope = Radar(cfg["location"], cfg["radar"])
         kept = str(logbook) != ":memory:"
         self.terrain = terrain.Terrain(Path(logbook).parent / "terrain" if kept else "/nonexistent", online=kept and not is_demo)
-        self.tracks = tracks.Tracks(Path(logbook).parent / "tracks.sqlite" if kept else ":memory:", cfg["replay"]["hours"])
+        self.tracks = tracks.Tracks(Path(logbook).parent / "tracks.sqlite" if kept else ":memory:")
         self.replay = tracks.Replay(self.tracks, cfg["location"], cfg["radar"])
         self.pulses, self.senses = Pulses(lambda: self.feed.receiver() if self.source == "receiver" else None), Senses()
         self.alarms, self.attended, self.before = alarm.Alarms(), {}, None   # emergencies, those the display has already turned to, and what was followed until then
@@ -198,6 +193,8 @@ class Board:
         self.good_at, self.source, self.planes = time.time(), None, []
         self.totals, self.tallied = (0, None), (0, None, None)
         self.no_tv = False   # True when the board is only seen in a browser, so the pairing code must be shown there
+        self.wake, self.redraw = threading.Event(), threading.Event()   # somebody has pressed a key: the next step, and the next picture, come at once
+        self.watch, self.asked = watch.Watch(self), {}   # what a remote has chosen, and the flights that pages have opened for themselves
         self.drawing, self.version = False, update.version()   # an update is kept only if both are right afterwards
         self.state = self.empty()
 
@@ -241,18 +238,24 @@ class Board:
         return "airspace" if self.replay.on and view not in ("radar", "airspace") else view
 
     def rewind(self, body):
-        """Starts, steers or ends a replay. Returns a problem, or None."""
+        """Starts, steers or ends the playback. Returns a problem, or None."""
         was, problem = self.replay.on, self.replay.command(body, time.time())
+        self.wake.set()
         if self.replay.on:
             self.view = self.follow = None
             self.replay.step(time.time())
-            if self.replay.player.hex:
+            if body.get("hex") or self.replay.player.hex and not was:
                 self.show_flight(self.replay.player.hex)
             elif not was:
                 self.show_flight(None)
         elif was:
             self.show_flight(None)
         return problem
+
+    def changed(self):
+        """Somebody at the display has pressed a key."""
+        self.redraw.set()
+        self.wake.set()
 
     def heights(self, middle, miles, now):
         """The file with the terrain for a view, or None. Nothing is fetched while no view needs it."""
@@ -409,10 +412,6 @@ class Board:
         self.cfg = self.radio.cfg = self.feed.cfg = cfg
         if cfg["look"]["view"] == "surprise" and not was_on:
             self.surprise.begin(before, time.time(), self.places())
-        if cfg["replay"]["hours"] != self.tracks.hours:
-            self.tracks.hours = cfg["replay"]["hours"]
-            if not self.tracks.hours:
-                self.replay.command({"stop": True}, time.time())
         if moved:
             self.radio.reach = {}
             self.feed, self.picker, self.journeys = Feed(cfg), Picker(cfg["location"], self.rules()), Journeys(cfg["location"])
@@ -462,13 +461,14 @@ class Board:
         self.scope.named(rows + soon)
         self.scope.home([a for a in self.mine if a["state"] == "found"])
         self.replay.home([a for a in self.mine if a["state"] == "found"])
-        self.tracks.note(self.planes if status == "ok" and self.source in ("receiver", "demo") else [], now, time.monotonic())   # only what was heard here
+        self.tracks.note(self.planes if status == "ok" and self.source in ("receiver", "demo") else [], now, time.monotonic(), status == "ok" and self.source in ("receiver", "demo"))   # only what was heard here
+        self.replay.look_at = self.open["hex"] if self.open else self.watch.chosen(now)
         self.replay.step(now)
         self.attend(now)
         self.step_follow(now)
-        self.scope.must = self.follow.hex if self.follow else self.open and self.open["hex"]
+        self.scope.must = self.follow.hex if self.follow else self.replay.look_at
         rules, field, a = self.picker.b, self.airport_view(now), self.airport_now()
-        radar = self.replay.report(self.look, now) if self.replay.on else self.scope.report(self.look, len(self.feed.heard) if status == "ok" else 0, now) | {"picked": self.open and self.open["hex"]}
+        radar = self.replay.report(self.look, now) if self.replay.on else self.scope.report(self.look, len(self.feed.heard) if status == "ok" else 0, now) | {"picked": self.replay.look_at}
         if not self.replay.on:
             for t in radar["targets"]:
                 self.senses.tell(t, now, self.look["radio_signs"] == "on" and self.source in ("receiver", "demo"))
@@ -506,10 +506,32 @@ class Board:
         if not o or now > o["until"]:
             self.open = None
             return None
-        past = self.replay.on and self.replay.player.hex == o["hex"]
-        p = None if past else next((r for r in rows if r and r["hex"] == o["hex"]), None)
-        if past:
+        if self.replay.on:
             o["until"] = now + detail.OPEN_S
+        tray = self.about(o, rows, now)
+        if tray is False:
+            self.open = None
+        return tray or None
+
+    def tell_of(self, hexid, keyed):
+        """All about one flight for a page that opened it by itself. The display does not change. keyed: may use up a lookup of filed plans."""
+        now = time.time()
+        if not re.fullmatch(r"[0-9A-Z]{6}", hexid):
+            return None
+        self.asked = {k: o for k, o in self.asked.items() if now < o["until"]}
+        if len(self.asked) > 40:
+            self.asked.pop(next(iter(self.asked)), None)
+        o = self.asked.setdefault(hexid, {"hex": hexid, "plane": None, "heard": 0, "until": 0})
+        o["until"] = now + 60
+        return self.about(o, [*self.state["rows"], *(self.state.get("soon") or [])], now, keyed) or None
+
+    def about(self, o, rows, now, keyed=True):
+        """The words about one flight, live or at the moment that is played back. None: nothing is known. False: it is gone."""
+        past = self.replay.on
+        if past != bool(o.get("past")):   # what was known of it belongs to another time
+            o["plane"], o["heard"], o["past"] = None, 0, past
+        at = self.replay.player.when if past else now
+        p = None if past else next((r for r in rows if r and r["hex"] == o["hex"]), None)
         if not p:
             p = self.replay.plane(o["hex"]) if past else next((q for q in [*self.planes, *(self.feed.heard if self.source in ("receiver", "demo") else [])] if q["hex"] == o["hex"]), None)
             if p:
@@ -528,7 +550,7 @@ class Board:
                 else:
                     self.journeys.tell(p, now)
         web, was = False, o.get("web")
-        if not p and self.view_now(now) == "airport":   # only the airport view looks beyond the radio
+        if not p and not past and self.view_now(now) == "airport":   # only the airport view looks beyond the radio
             p = self.field.online_now(now).get(o["hex"])
             if p:
                 loc, web = self.cfg["location"], True
@@ -536,25 +558,34 @@ class Board:
                 p["distance"], p["bearing"] = distance_nm(loc["lat"], loc["lon"], p["lat"], p["lon"]) / NM_PER_MI, bearing(loc["lat"], loc["lon"], p["lat"], p["lon"])
                 p = self.airports.tell(self.pictures.describe(self.lookup.describe(p)), self.mine)
         elif not p and was:   # it was never heard here, so the other views know nothing about it
-            self.open = None
-            return None
+            return False
         o["web"] = web or not p and was
         if p:
-            o["plane"], o["heard"] = dict(p), now
+            o["plane"], o["heard"] = dict(p), at
+        if not o["plane"] and past:   # not heard at that moment, but perhaps a little earlier or later
+            about = self.tracks._about(o["hex"], at)
+            return {**self.nobody(o["hex"], about), "past": True}
         if not o["plane"]:   # not heard now: the logbook may know it
             self.logbook.flush()
             p = self.logbook.remembered(o["hex"])
             if not p:
                 return None
             o["plane"], o["heard"] = self.airports.tell(p, self.mine) | {"new": self.logbook.is_new_type(p["hex"])}, p["last_seen"]
-        p = {**o["plane"], "lost_s": now - o["heard"], "turned": look.other_units(self.look, now)}
-        key = None if p.get("remembered") else self.admin.saved.get("aeroapi_key")   # a filed plan would be of a later flight, and would use up a lookup
+        p = {**o["plane"], "lost_s": max(0, at - o["heard"]), "turned": look.other_units(self.look, now)}
+        key = None if p.get("remembered") or past or not keyed else self.admin.saved.get("aeroapi_key")   # a filed plan would be of a later flight, and would use up a lookup
         photo = self.details.photo(p["hex"])[1]
         answered, filed = self.details.plan(p.get("callsign") or p.get("registration"), key)
         if self.logbook:
             self.logbook.flush()
-        return detail.sheet(p, self.look, now, self.logbook.one(p["hex"]), filed, answered, self.details.problem if key else None, bool(key), photo) | {
-            "photo_bytes": photo and photo[0], "alert": p.get("alert"), "web": ("Invented flight, not heard here" if self.field.source == "demo" else f"Position online from {self.field.source or 'the internet'}, not heard here by radio") if o["web"] else None, "follow": self.ways(p) if not past and not p.get("remembered") else None, "recorded": bool(self.logbook.one(p["hex"])), "replay": bool(self.tracks.hours and self.tracks.flight(p["hex"])), "past": past}
+        return detail.sheet(p, self.look, at, self.logbook.one(p["hex"]), filed, answered, self.details.problem if key else None, bool(key), photo) | {
+            "photo_bytes": photo and photo[0], "alert": p.get("alert"), "web": ("Invented flight, not heard here" if self.field.source == "demo" else f"Position online from {self.field.source or 'the internet'}, not heard here by radio") if o["web"] else None, "follow": self.ways(p) if not past and not p.get("remembered") else None, "recorded": bool(self.logbook.one(p["hex"])), "replay": bool(self.tracks.flight(p["hex"])), "past": past}
+
+    @staticmethod
+    def nobody(hexid, about):
+        """The sheet of an aircraft that was not heard at the moment on show."""
+        return {"hex": hexid, "title": about.get("callsign") or about.get("registration") or hexid, "airline": None, "type": None, "registration": about.get("registration"), "kind": about.get("kind"), "new": False,
+                "picture": about.get("picture"), "shape": "jet", "right": True, "photo": False, "photographer": None, "photo_page": None, "lost": "Not heard at this moment", "live": [[k, "–"] for k in ("Distance", "Altitude", "Speed", "Heading")], "air": [], "ends": None,
+                "sections": [], "photo_bytes": None, "alert": None, "web": None, "follow": None, "recorded": False, "replay": False}
 
     def ways(self, p):
         """Where the phone can offer to follow this flight to."""
@@ -658,8 +689,14 @@ class Board:
         return self.day[1]
 
     def shown(self):
-        return {**self.state, "tray": self.tray, "day": self.last_day(), "logbook": self.logbook_page(), "panel": self.panel(),
+        now = time.time()
+        return {**self.state, "recorded": self.replay.on, "tray": self.tray, "day": self.last_day(), "logbook": self.logbook_page(), "panel": self.panel(), "bar": self.watch.bar(now), "chosen": self.watch.chosen(now),
                 "version": self.version, "screen": self.drawing}
+
+    def recorder(self, day=False, paired=False):
+        """The recorder for a page: what is playing, and with day the last 24 hours in slices."""
+        now = time.time()
+        return {**self.replay.state(now, self.look), "at": now, "paired": paired, "scope": self.replay.on or self.view_now(now) in ("radar", "airspace"), "clock": self.look["clock_hours"], **({"hours": self.replay.day(now, self.look)} if day else {})}
 
     def tell(self):
         before, self.notice = self.notice, self.admin.notice()
@@ -667,13 +704,17 @@ class Board:
             log.info(self.notice)
 
     def run(self):
+        hurried = False
         while True:
             for job in (self.step, self.radio.sample, self.tell):
                 try:
                     job()
                 except Exception:
                     log.exception("update failed; trying again")
-            time.sleep(1)
+            if hurried:
+                self.redraw.set()
+            hurried = self.wake.wait(1)
+            self.wake.clear()
 
 
 HOME = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16")]
@@ -732,7 +773,7 @@ def handler(board):
                 found = board.admin.get(path[len("/api/admin/"):], dict(parse_qsl(urlsplit(self.path).query)))
                 return self.answer(404 if found is None else 200, found or {})
             if path == "/api/board":
-                shown = {k: v for k, v in board.shown().items() if k not in ("soon", "radar", "day", "tray", "field")}
+                shown = {k: v for k, v in board.shown().items() if k not in ("soon", "radar", "day", "tray", "field", "bar", "chosen")}
                 near = board.state.get("field") if shown["view"] == "airport" else None
                 shown["airport_online"], shown["airport_radio"] = near and near["source"], bool(near and near["heard"])
                 shown["picture"] = (shown["view"] != "list" or shown["look"]["style"] != "classic" or len(shown["rows"]) > look.ROOMY) and pictures() is not None
@@ -743,6 +784,16 @@ def handler(board):
                 return self.reply(200, json.dumps(shown).encode(), "application/json", "no-store")
             if path == "/api/live":
                 return self.stream()
+            if path in ("/api/dvr", "/api/flight", "/api/photo.jpg"):   # anyone at home may look. Only a paired phone can steer
+                ask, paired = dict(parse_qsl(urlsplit(self.path).query)), board.admin.paired(self.headers.get("Cookie"))
+                if path == "/api/dvr":
+                    return self.answer(200, board.recorder(ask.get("day") == "1", paired))
+                hexid = ask.get("hex", "").upper()[:7]
+                if path == "/api/flight":
+                    sheet = board.tell_of(hexid, paired)
+                    return self.answer(200, {"flight": {k: v for k, v in sheet.items() if k != "photo_bytes"}}) if sheet else self.answer(404, {"problem": "Nothing is known about that aircraft."})
+                photo = board.details.photo(hexid)[1] if hexid in board.asked else None
+                return self.reply(200, photo[0], "image/jpeg", "max-age=3600") if photo else self.answer(404, {"problem": "No photo."})
             if path == "/card.jpg":
                 try:
                     art = pictures() and cards[0].get(board.shown(), dict(parse_qsl(urlsplit(self.path).query)).get("key"))
@@ -855,6 +906,7 @@ def main():
     server = ThreadingHTTPServer((host, port), handler(board))
     try:
         if args.screen:
+            remote.Remote(board.watch.press).start()
             threading.Thread(target=server.serve_forever, daemon=True).start()
             while True:   # the web page must keep working when the screen can't be drawn
                 try:

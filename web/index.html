@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flight board</title>
 <link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="dvr.css">
 <link rel="stylesheet" href="custom.css">
 </head>
 <body>
 <p id="alarm" role="alert" hidden><b></b><span></span></p>
 <main id="board"></main>
 <main id="logbook" hidden></main>
-<a id="paintlink" href="admin" aria-label="Open the admin page"><img id="painted" alt="The flight board" hidden></a><div id="beam" hidden></div><div id="lamps"></div><div id="moving" hidden></div><p id="pairing" hidden></p>
+<div id="paintlink"><img id="painted" alt="The flight board" hidden></div><div id="beam" hidden></div><div id="lamps"></div><div id="moving" hidden></div><div id="spots"></div><p id="pairing" hidden></p>
 <footer>
   <dl>
     <div><dt id="date"></dt><dd id="clock"></dd></div>
     <div><dt>Tracking now</dt><dd id="tracking"></dd></div>
     <div><dt>New types today</dt><dd id="new-types"></dd></div>
   </dl>
-  <p><svg id="radio" viewBox="0 0 120 100" role="img" aria-label="Received by radio" hidden><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"><path d="M60 34 39 96M60 34l21 62M47 72h26M77 17a25 25 0 0 1 0 34M43 17a25 25 0 0 0 0 34M92 4a45 45 0 0 1 0 60M28 4a45 45 0 0 0 0 60"/></g><circle cx="60" cy="34" r="9" fill="currentColor"/></svg><span id="more"></span><span id="source"></span><a href="admin">Admin</a></p>
+  <p><svg id="radio" viewBox="0 0 120 100" role="img" aria-label="Received by radio" hidden><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"><path d="M60 34 39 96M60 34l21 62M47 72h26M77 17a25 25 0 0 1 0 34M43 17a25 25 0 0 0 0 34M92 4a45 45 0 0 1 0 60M28 4a45 45 0 0 0 0 60"/></g><circle cx="60" cy="34" r="9" fill="currentColor"/></svg><span id="live" hidden>Live</span><span id="more"></span><span id="source"></span><a href="admin">Admin</a></p>
   <small id="version"></small>
   <div id="codes" hidden>
     <figure><figcaption><b>Admin</b>Home Wi-Fi</figcaption><img id="qr-admin" alt="QR code for the admin page"></figure>
@@ -49,6 +50,10 @@
     <p class="fine"><span></span><img class="bars" alt="" hidden></p>
   </article>
 </template>
+<aside id="dvr" aria-label="Recorder"><div id="deck"></div><p class="ways"><a id="dvr-admin" href="admin">Admin</a><button id="dvr-close" aria-label="Hide these controls">Hide</button></p></aside>
+<dialog id="sheet" aria-labelledby="sheet-name"><button id="sheet-close" aria-label="Close">✕</button><div id="sheet-body"></div></dialog>
 <script src="board.js"></script>
+<script src="dvr.js"></script>
+<script src="watch.js"></script>
 </body>
 </html>

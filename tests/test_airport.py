@@ -191,11 +191,11 @@ class Replaying(unittest.TestCase):
         b, now = self.board(), time.time()
         for ago in range(300, -1, -5):
             b.tracks.note([craft(33.1, -83.9 + ago / 3000, feet=9000)], now - ago)
-        sheet = b.admin.post("replay", {"ago": 200, "speed": 5}, True)
-        self.assertEqual((sheet[0], sheet[1]["replay"]["now"]["speed"]), (200, 5))
+        sheet = b.admin.post("replay", {"at": now - 200}, True)
+        self.assertEqual((sheet[0], sheet[1]["replay"]["now"]["speed"]), (200, 1))
         b.step()
         self.assertEqual((b.state["view"], len(b.state["radar"]["targets"])), ("airspace", 1))      # from the list it switches to the 3D airspace
-        self.assertIn("Replay", b.state["radar"]["replay"]["say"])
+        self.assertIn("Recorded", b.state["radar"]["replay"]["say"])
         b.admin.post("replay", {"stop": True}, True)
         b.step()
         self.assertEqual((b.state["view"], b.state["radar"]["targets"]), ("list", []))
@@ -211,15 +211,12 @@ class Replaying(unittest.TestCase):
         b.feed.fetch = lambda: ("adsb.lol", [craft(33.1, -83.9)])
         b.step()
         b.source = "receiver"
-        self.assertEqual(b.tracks.span(), (None, None))
+        self.assertEqual((b.tracks.between(0, 9e9), b.tracks.minutes), ([], {}))
 
-    def test_the_setting(self):
-        from board.__main__ import check_setting
-        self.assertEqual(check_setting("replay_hours", "48"), (48, None))
-        self.assertIn("one of", check_setting("replay_hours", "7")[1])
+    def test_an_old_choice_of_hours_is_ignored(self):
         b = self.board()
-        self.assertIsNone(b.admin.change({"replay_hours": "0"}))
-        self.assertEqual((b.tracks.hours, b.admin.settings()["replay_hours"]), (0, "0"))
+        b.admin.saved["replay_hours"] = "0"
+        self.assertEqual((b.tracks.hours, "replay_hours" in b.admin.settings()), (24, False))
 
     def test_the_phone_can_ask_for_everything(self):
         b = self.board()

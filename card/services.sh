@@ -8,7 +8,7 @@ After=network.target readsb.service
 
 [Service]
 User=flightboard
-SupplementaryGroups=video
+SupplementaryGroups=video input
 WorkingDirectory=/opt/flight-board
 RuntimeDirectory=flight-board
 RuntimeDirectoryMode=0750

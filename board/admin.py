@@ -190,7 +190,7 @@ class Admin:
         from .__main__ import FIELDS
         cfg = self.board.cfg
         out = {name: cfg.get(section, {}).get(key) for name, (section, key, *_) in FIELDS.items()}
-        return {**out, **cfg["look"], "timezone": cfg.get("clock", {}).get("timezone"), "airports": cfg.get("airports", {}).get("watch") or "", "receiver": cfg["data"].get("feeder") or "", "replay_hours": str(cfg["replay"]["hours"]), "auto_update": "on" if cfg["updates"]["auto"] else "off"}
+        return {**out, **cfg["look"], "timezone": cfg.get("clock", {}).get("timezone"), "airports": cfg.get("airports", {}).get("watch") or "", "receiver": cfg["data"].get("feeder") or "", "auto_update": "on" if cfg["updates"]["auto"] else "off"}
 
     def change(self, wanted):
         """Checks every value before keeping any. Returns a problem, or None."""
@@ -262,6 +262,8 @@ class Admin:
                     "others": [{k: t.get(k) for k in ("hex", "name", "type", "distance", "kind", "homebound", "outbound", "alert", "bars", "quiet")} for t in scope["targets"] if t["hex"] not in {r["hex"] for r in s["rows"] if r}]}
         if what == "flight":   # the open one, for the phone that follows it
             return {"tray": board.tray and {k: v for k, v in board.tray.items() if k != "photo_bytes"}}
+        if what == "dvr":
+            return board.recorder(ask.get("day") == "1", True)
         if what == "radio":
             return board.radio.report()
         if what == "settings":

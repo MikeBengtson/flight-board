@@ -50,7 +50,7 @@ You see the very moment a transmission comes in, on the aircraft that sent it: i
 
 ![A 1970s board and a 2010s 3D airspace, both with a red alert about a flight that reports an emergency](guide/alert.jpg)
 
-When an aircraft reports an emergency (squawk 7700), it flashes red, an alert fills the bottom of the display, and the board follows it. The event is always recorded, so you can replay it later. [More about emergencies](HELP.md#emergencies)
+When an aircraft reports an emergency (squawk 7700), it flashes red, an alert fills the bottom of the display, and the board follows it. The event is always recorded, so you can play it back later. [More about emergencies](HELP.md#emergencies)
 
 ### Airport view
 
@@ -64,11 +64,13 @@ See what is landing, leaving and waiting at one of your airports: runways in use
 
 Pick a flight at the airport and follow it into your own sky. The moment your radio hears it, the display switches to the 3D airspace with its details open. It works the other way too: follow a flight overhead to your airport, down to the runway, or stay with one that has just left it. [More about following](HELP.md#follow-a-flight)
 
-### Replay
+### DVR
 
-![The radar during a replay, with the time it shows under the list](guide/replay.jpg)
+![The 3D airspace playing a recording at 4x, with the recorder's bar along the bottom: buttons, the hours of the day, and a graph of one hour](guide/replay.jpg)
 
-Play back any of the last hours, or one flight from start to end, on the radar or the 3D airspace. Only what your radio really heard is shown. [More about replay](HELP.md#replay)
+![Three phone screens: the DVR tab, the same recorder on the live board, and the details of a flight opened there](guide/phone-dvr.jpg)
+
+The board always records the last 24 hours of what your radio hears. Go to any hour, slide to the moment, and play it at normal speed or at 2x, 4x and 8x in both directions. One press returns to live. It works from a phone, on the live board, and on the display with a USB remote or keyboard. [More about the DVR](HELP.md#dvr) and [the remote](HELP.md#remote-or-keyboard)
 
 ### Map and terrain
 
@@ -108,7 +110,7 @@ Every aircraft, type and country your antenna ever heard is kept, with first and
 
 ![The same flights in eight looks: Classic, and the 1960s through the 2020s](guide/styles.jpg)
 
-Choose classic rows, or travel posters in the style of any decade from the 1960s to the 2020s. Each has several color sets, three amounts of detail, and a day and a night look.
+Choose classic rows, or travel posters in the style of any decade from the 1960s to the 2020s. Each has several color sets, three amounts of detail, and a day and a night look. Casual posters show a landmark of the city, such as the arch for St Louis.
 
 ![A 1970s flight list, a 2010s radar, a 1980s 3D airspace and 2020s stats](guide/styles-mixed.jpg)
 
@@ -281,10 +283,13 @@ Whoever controls that repository controls what every board runs. Protect the acc
 |---|---|
 | Classic look of the HDMI screen | `board/direct.py` |
 | Poster styles | `board/poster.py` for the layouts, `board/scenery.py` and `board/sky.py` for the pictures, `board/look.py` for the choices. Then run `tools/make-style-pictures.py` |
+| Landmarks of cities | `board/landmarks.py` for which airport has which, `board/drawings.py` for the drawings. See [Add a city](EXTEND.md#add-a-city) |
 | Look in a browser | `web/custom.css`, or `web/board.css` and `web/board.js` |
 | Radar and 3D airspace | `board/scope.py` for the drawing and `SKINS`, `board/radar.py` for the positions, `board/sweep.py` for the turning beam |
 | Airport view | `board/airfield.py` for the facts, `board/fieldview.py` for the drawing |
-| Following a flight, replay | `board/follow.py`, `board/tracks.py` |
+| Following a flight | `board/follow.py` |
+| DVR | `board/tracks.py` for the recording and playback, `board/tape.py` for the bar on the display, `web/dvr.js` for the one in a browser |
+| Remote and keyboard | `board/remote.py` for the keys, `board/watch.py` for what they do, `web/watch.js` in a browser |
 | Terrain | `board/terrain.py` |
 | Map on the ground | `board/chart.py`. `tools/make-map.py` makes `web/map.sqlite` from Natural Earth's files |
 | Flight details | `board/detail.py` for the facts, `tray` in `board/direct.py` for the display |
