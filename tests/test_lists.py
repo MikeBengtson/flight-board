@@ -85,12 +85,36 @@ class Details(unittest.TestCase):
 
     def test_the_pictures_know_where_their_flights_are(self):
         b = self.board()
-        for size in ((1600, 800), (900, 1500)):
-            parts = make("radar", *size, look.tidy({}), b.state["radar"], b.state["radar"]["targets"])
+        for kind, size in (("radar", (1600, 800)), ("radar", (900, 1500)), ("airspace", (1600, 800))):
+            parts = make(kind, *size, look.tidy({}), b.state["radar"], b.state["radar"]["targets"])
             self.assertEqual([r[0] for r in parts["rows"]], [t["hex"] for t in b.state["radar"]["targets"]][:len(parts["rows"])])
             self.assertTrue(parts["rows"])
             for _, x, y, w, h in parts["rows"]:
                 self.assertTrue(0 <= x and 0 <= y and x + w <= size[0] and y + h <= size[1])
+
+    def test_the_airspace_takes_two_thirds_and_the_list_the_rest(self):
+        """The owner asked for this on wide screens. An upright one is all sky."""
+        b = self.board()
+        radar = b.state["radar"]
+        parts = make("airspace", 1600, 800, look.tidy({}), radar, radar["targets"])
+        self.assertEqual(parts["whole"].size, (1600, 800))
+        self.assertTrue(all(x > 1067 for _, x, *_ in parts["rows"]))
+        self.assertTrue(parts["spots"] and all(spot[0] <= 1067 for spot in parts["spots"].values()))
+        self.assertFalse(make("airspace", 800, 1500, look.tidy({}), radar, radar["targets"])["rows"])
+
+    def test_the_columns_of_the_list_never_touch(self):
+        from board import scope
+        from board.pen import wide
+        for view in (scope.Scope, scope.Airspace):
+            flight, kind, high, arrow, fast, _, turn, far = view.COLUMNS
+            k = (view.ACROSS - 66) / far   # how much the columns are stretched on the sheet
+            turned = wide("plain", "348° NW" if view.POINTED else "348°") * 22
+            self.assertLess(flight * k + wide("strong", "DAL2802") * 23, kind * k)
+            self.assertLess(kind * k + wide("plain", "A20N") * 20, high * k - wide("plain", "41,000") * 22)
+            self.assertLess(high * k, arrow * k - 6)
+            self.assertLess(arrow * k + 6, fast * k - wide("plain", "488") * 22 + 1)
+            self.assertLess(fast * k, turn * k - turned)
+            self.assertLess(turn * k, far * k - wide("strong", "188.8") * 22)
 
 
 class TheBrowser(unittest.TestCase):

@@ -120,9 +120,10 @@ Two QR codes open the live board and the admin page on a phone. They take turns 
 
 ![The 3D airspace](guide/airspace.jpg)
 
-- The list beside the radar starts each line with the tail of the airline's aircraft, or with its two-letter code if the board has no picture of it. Private and military flights have neither.
+- On a wide screen both have a list of flights at the right, nearest first. The 3D airspace fills two thirds of the width and its list the rest. On an upright screen the radar's list is below it, and the 3D airspace has none.
+- The list starts each line with the tail of the airline's aircraft, or with its two-letter code if the board has no picture of it. Private and military flights have neither.
 - **Radar** shows every aircraft that sends a position around your home, with north at the top. Each label has the flight, altitude in hundreds of feet, speed, heading and type: `115↓ 312` means 11,500 feet, descending, at 312 knots. The list beside it says the same in full.
-- **3D airspace** shows the same sky from a tilt, with north at the far side. Each flight stands on a post as tall as its altitude, in its airline's colors when there is a picture. Planes are drawn level, facing left or right as they fly. The arrow on the ground shows where each one is and exactly where it is headed.
+- **3D airspace** shows the same sky from a tilt, with north at the far side. Each flight stands on a post as tall as its altitude, in its airline's colors when there is a picture. Planes are drawn level, facing left or right as they fly. The arrow on the ground shows where each one is and exactly where it is headed. While a flight's details are open, they cover the list.
 - **[Your airports](#your-airports)** are drawn where they really are, in a ring with their code, when they are within range. Other airports on the routes of current flights get a small cross.
 - **Aircraft without a position** can't be placed. The screen says how many there are.
 - An aircraft stays for 30 seconds after it was last heard, and the nearest 25 are drawn. Change both under **Display**, **Style & options**.
@@ -350,7 +351,7 @@ The airport view joins in only when you have an airport on [your list](#your-air
 
 **Switch between two units.** Every 10 seconds the numbers of the flights change to a second unit and back: miles and kilometers, feet and meters, knots and mph. The units you choose come first.
 
-- They change in the flight list, the list beside the radar, the labels in the 3D airspace, the airport's list, Stats, and the details of a flight.
+- They change in the flight list, the list beside the radar and the 3D airspace, the labels in the 3D airspace, the airport's list, Stats, and the details of a flight.
 - Rings, ranges and the altitude wall keep your chosen units, and so do the short labels on the radar. Climb rate is always in feet per minute.
 - It is on at first. The switch is under **Units**.
 

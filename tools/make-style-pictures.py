@@ -52,6 +52,6 @@ for era in scope.SKINS:
         view = scope.Live(kind, 1000, 600, wear)
         view.take(demo.radar().report(wear, 6, 0), 0)
         im = view.whole(1)
-        im = im.crop((0, 0, 600, 600) if kind == "radar" else (150, 0, 850, 600)).resize((220, 220 if kind == "radar" else 189), Image.Resampling.LANCZOS)
+        im = im.crop((0, 0, 600, 600) if kind == "radar" else (0, 14, 667, 587)).resize((220, 220 if kind == "radar" else 189), Image.Resampling.LANCZOS)
         im.save(OUT / f"{kind}-{era}.webp", quality=80, method=6)
 print(sum(f.stat().st_size for f in OUT.glob("*.webp")) // 1024, "KB")

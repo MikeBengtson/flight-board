@@ -390,6 +390,103 @@ class View:
             d.text(at, line, font=load(s["face_name"], px), fill=tone(c) if s["tag"] == "glass" and i == 0 else ink, anchor="ls")
         d.fontmode = "L"
 
+    # ---- the list beside it
+    def listed(self):
+        """What the list says, so it is only drawn again when that changes."""
+        read = self.read
+        rows = [(t["name"], t.get("type") or "", *(numbers(t, read)[k] for k in ("full", "way", "speed", "heading", "point")), f"{t['distance'] * PER_MI[read['distance_unit']]:.1f}", t.get("kind"),
+                 t.get("homebound"), t.get("outbound"), t.get("alert"), fins.line(t["name"], t.get("kind")), self.inside(t)) for t in self.state["targets"]]
+        return rows[:self.room()], len(self.state["targets"]), sum(r[-1] for r in rows), self.state["unplaced"], self.state["range"], self.state.get("turned")
+
+    def room(self):
+        return max(1, int((self.side[3] / self.v - 232) // 46))
+
+    @property
+    def v(self):
+        return self.side[2] / self.ACROSS if not self.upright else self.side[2] / 1000
+
+    # How wide the list is on its own scale, and where its columns stand: flight, type, altitude, its arrow, speed, the word above it, heading, distance.
+    # POINTED: with NW and so on after the degrees.
+    ACROSS, COLUMNS, TITLE, POINTED = 700, (44, 200, 346, 361, 430, 440, 540, 656), "Radar", True
+
+    def under(self):
+        """The list's last line, which explains the picture beside it."""
+        if self.look["radar_labels"] == "off":
+            return ""
+        how = "tens of meters" if self.look["altitude_unit"] == "m" else "hundreds of feet"
+        return f"Labels: altitude in {how}, then speed" + (", then heading and type." if self.look["radar_labels"] == "full" else ".")
+
+    def backdrop(self, w, h):
+        """What the list's panel stands on."""
+        return Image.new("RGB", (w, h), self.s["back"])
+
+    def list(self):
+        rows, count, shown, unplaced, reach, _ = self.listed()
+        s, v = self.s, self.v
+        w, h = self.side[2:]
+        wide_, high, pad = w / v, h / v, 22
+        light = sum(s["panel"]) > 420
+        if not self.sheet:   # the raised panel and the well for the list, drawn once
+            im, edge, r = self.backdrop(w, h), pad * v * .6, (4 if s["rim"] == "bevel" else 12) * v
+            depth.raised(im, (edge, edge, w - 2 * edge, h - 2 * edge), r, s["panel"], v, .45, .7 if light else .22, .3)
+            depth.sunk(im, (pad * 1.05 * v, 118 * v, w - pad * 2.1 * v, h - 212 * v), r * .7, v, mix(s["panel"], (0, 0, 0), .06 if light else .28), .4, .7 if light else .12)
+            self.sheet = blended(im) if self.few else im
+        im = self.sheet.copy()
+        d = ImageDraw.Draw(im)
+        ink = (24, 28, 40) if light else s["ink"] if s["rim"] not in ("steel",) else (190, 255, 190)
+        dim, unit, read = mix(ink, s["panel"], .38), self.look, self.read
+        say = lambda x, y, words, px, face, fill, anchor="ls": d.text((round(x * v), round(y * v)), words, font=load(face, max(8, round(px * v))), fill=fill, anchor=anchor)
+        say(pad * 1.5, 62, self.TITLE, 34, "strong", s["mark"])
+        say(wide_ - pad * 1.5, 62, f"Range {reach:g} {unit['distance_unit']}", 22, "strong", ink, "rs")
+        flight, type_, high_, arrow, fast, fast_head, turn, far = self.COLUMNS
+        scale = (wide_ - pad * 3) / far
+        at = lambda x: pad * 1.5 + x * scale
+        heads = [(flight, "Flight", "ls"), (type_, "Type", "ls"), (high_ - (0 if self.POINTED else 14), f"Altitude {read['altitude_unit']}", "rs"), (fast_head, f"Speed {read['speed_unit']}", "rs"), (turn, "Heading", "rs"), (far, f"Away {read['distance_unit']}", "rs")]
+        for x, words, a in heads:
+            say(at(x), 102, words, 14.5, "plain", dim, a)
+        y = 148
+        self.rows = [[t["hex"], self.side[0] + round(pad * v), self.side[1] + round((148 - 32 + 46 * i) * v), round((wide_ - 2 * pad) * v), round(46 * v)] for i, t in enumerate(self.state["targets"][:len(rows)])]
+        for name, kind, alt, way, speed, heading, point, away, what, home, out, alert, flies, on in rows:
+            c = KINDS.get(what, ink) if s.get("kinds") and not light else ink
+            c = (signs.DARK_RED if light else ALERT) if alert else c if on else mix(c, s["panel"], .45)
+            if out and not alert:   # an open mark for one that left, a full one for one that comes home
+                d.rectangle([(pad * 1.5 - 9) * v, (y - 20) * v, (pad * 1.5 - 4) * v, (y + 5) * v], outline=ink if light else s["mark"], width=max(1, round(1.4 * v)))
+            if home or alert:
+                d.rectangle([(pad * 1.5 - 9) * v, (y - 20) * v, (pad * 1.5 - 5) * v, (y + 5) * v], fill=ALERT if alert else ink if light else s["mark"])
+            if flies:
+                art = fins.mark(flies, max(12, round(35 * v)), ink, s["panel"], load)
+                im.paste(art, (round(at(16) * v - art.width / 2), round((y - 8) * v - art.height / 2)), art if on else art.getchannel("A").point(lambda a: a * 55 // 100))
+            say(at(flight), y, name, 23, "strong", c)
+            say(at(type_), y, kind, 20, "plain", c)
+            say(at(high_), y, alt, 22, "plain", c, "rs")
+            if way:
+                x0, y0 = at(arrow), y - 8
+                p = [(x0 - 6, y0 + 5 * way), (x0 + 6, y0 + 5 * way), (x0, y0 - 6 * way)]
+                d.polygon([(a * v, b * v) for a, b in p], fill=c)
+            say(at(fast), y, speed, 22, "plain", c, "rs")
+            say(at(turn), y, (f"{heading}° {point}" if self.POINTED else f"{heading}°") if point else "–", 22, "plain", c, "rs")
+            say(at(far), y, away, 22, "strong", c, "rs")
+            y += 46
+        back = self.state.get("replay")
+        notes = [back["say"]] if back else []
+        if count > len(rows):
+            notes.append(f"{count - len(rows)} more farther away")
+        edge = sum(bool(t.get("edge")) for t in self.state["targets"])
+        if edge:
+            notes.append(f"{edge} on the edge, farther than {reach:g} {unit['distance_unit']}")
+        if count > shown:
+            notes.append(f"{count - shown} beyond this range")
+        if self.state.get("more"):
+            notes.append(f"{self.state['more']} more not drawn")
+        if unplaced:
+            notes.append(f"{unplaced} heard without a position")
+        while len(notes) > 1 and wide("plain", ".  ".join(notes) + ".") * 17 > wide_ - pad * 3:   # the least important one goes first
+            notes.pop()
+        say(at(0), high - 62, ".  ".join(notes) + "." if notes else "Every aircraft heard is on the scope." if count else "No aircraft with a position right now.", 17, "plain", dim)
+        say(at(0), high - 34, self.under(), 17, "plain", dim)
+        return im
+
+
 class Scope(View):
     KIND = "radar"
 
@@ -605,98 +702,21 @@ class Scope(View):
         xs, ys = zip(*pts)
         return max(0, int(min(xs)) - 3), max(0, int(min(ys)) - 3), min(self.size, int(max(xs)) + 4), min(self.size, int(max(ys)) + 4)
 
-    # ---- the list beside it
-    def listed(self):
-        """What the list says, so it is only drawn again when that changes."""
-        read = self.read
-        rows = [(t["name"], t.get("type") or "", *(numbers(t, read)[k] for k in ("full", "way", "speed", "heading", "point")), f"{t['distance'] * PER_MI[read['distance_unit']]:.1f}", t.get("kind"),
-                 t.get("homebound"), t.get("outbound"), t.get("alert"), fins.line(t["name"], t.get("kind")), self.inside(t)) for t in self.state["targets"]]
-        return rows[:self.room()], len(self.state["targets"]), sum(r[-1] for r in rows), self.state["unplaced"], self.state["range"], self.state.get("turned")
-
-    def room(self):
-        return max(1, int((self.side[3] / self.v - 232) // 46))
-
-    @property
-    def v(self):
-        return self.side[2] / 700 if not self.upright else self.side[2] / 1000
-
-    def list(self):
-        rows, count, shown, unplaced, reach, _ = self.listed()
-        s, v = self.s, self.v
-        w, h = self.side[2:]
-        wide_, high, pad = w / v, h / v, 22
-        light = sum(s["panel"]) > 420
-        if not self.sheet:   # the raised panel and the well for the list, drawn once
-            im, edge, r = Image.new("RGB", (w, h), s["back"]), pad * v * .6, (4 if s["rim"] == "bevel" else 12) * v
-            depth.raised(im, (edge, edge, w - 2 * edge, h - 2 * edge), r, s["panel"], v, .45, .7 if light else .22, .3)
-            depth.sunk(im, (pad * 1.05 * v, 118 * v, w - pad * 2.1 * v, h - 212 * v), r * .7, v, mix(s["panel"], (0, 0, 0), .06 if light else .28), .4, .7 if light else .12)
-            self.sheet = blended(im) if self.few else im
-        im = self.sheet.copy()
-        d = ImageDraw.Draw(im)
-        ink = (24, 28, 40) if light else s["ink"] if s["rim"] not in ("steel",) else (190, 255, 190)
-        dim, unit, read = mix(ink, s["panel"], .38), self.look, self.read
-        say = lambda x, y, words, px, face, fill, anchor="ls": d.text((round(x * v), round(y * v)), words, font=load(face, max(8, round(px * v))), fill=fill, anchor=anchor)
-        say(pad * 1.5, 62, "Radar", 34, "strong", s["mark"])
-        say(wide_ - pad * 1.5, 62, f"Range {reach:g} {unit['distance_unit']}", 22, "strong", ink, "rs")
-        scale = (wide_ - pad * 3) / 656
-        at = lambda x: pad * 1.5 + x * scale
-        heads = [(44, "Flight", "ls"), (200, "Type", "ls"), (346, f"Altitude {read['altitude_unit']}", "rs"), (440, f"Speed {read['speed_unit']}", "rs"), (540, "Heading", "rs"), (656, f"Away {read['distance_unit']}", "rs")]
-        for x, words, a in heads:
-            say(at(x), 102, words, 14.5, "plain", dim, a)
-        y = 148
-        self.rows = [[t["hex"], self.side[0] + round(pad * v), self.side[1] + round((148 - 32 + 46 * i) * v), round((wide_ - 2 * pad) * v), round(46 * v)] for i, t in enumerate(self.state["targets"][:len(rows)])]
-        for name, kind, alt, way, speed, heading, point, away, what, home, out, alert, flies, on in rows:
-            c = KINDS.get(what, ink) if s.get("kinds") and not light else ink
-            c = (signs.DARK_RED if light else ALERT) if alert else c if on else mix(c, s["panel"], .45)
-            if out and not alert:   # an open mark for one that left, a full one for one that comes home
-                d.rectangle([(pad * 1.5 - 9) * v, (y - 20) * v, (pad * 1.5 - 4) * v, (y + 5) * v], outline=ink if light else s["mark"], width=max(1, round(1.4 * v)))
-            if home or alert:
-                d.rectangle([(pad * 1.5 - 9) * v, (y - 20) * v, (pad * 1.5 - 5) * v, (y + 5) * v], fill=ALERT if alert else ink if light else s["mark"])
-            if flies:
-                art = fins.mark(flies, max(12, round(35 * v)), ink, s["panel"], load)
-                im.paste(art, (round(at(16) * v - art.width / 2), round((y - 8) * v - art.height / 2)), art if on else art.getchannel("A").point(lambda a: a * 55 // 100))
-            say(at(44), y, name, 23, "strong", c)
-            say(at(200), y, kind, 20, "plain", c)
-            say(at(346), y, alt, 22, "plain", c, "rs")
-            if way:
-                x0, y0 = at(361), y - 8
-                p = [(x0 - 6, y0 + 5 * way), (x0 + 6, y0 + 5 * way), (x0, y0 - 6 * way)]
-                d.polygon([(a * v, b * v) for a, b in p], fill=c)
-            say(at(430), y, speed, 22, "plain", c, "rs")
-            say(at(540), y, f"{heading}° {point}" if point else "–", 22, "plain", c, "rs")
-            say(at(656), y, away, 22, "strong", c, "rs")
-            y += 46
-        back = self.state.get("replay")
-        notes = [back["say"]] if back else []
-        if count > len(rows):
-            notes.append(f"{count - len(rows)} more farther away")
-        edge = sum(bool(t.get("edge")) for t in self.state["targets"])
-        if edge:
-            notes.append(f"{edge} on the edge, farther than {reach:g} {unit['distance_unit']}")
-        if count > shown:
-            notes.append(f"{count - shown} beyond this range")
-        if self.state.get("more"):
-            notes.append(f"{self.state['more']} more not drawn")
-        if unplaced:
-            notes.append(f"{unplaced} heard without a position")
-        while len(notes) > 1 and wide("plain", ".  ".join(notes) + ".") * 17 > wide_ - pad * 3:   # the least important one goes first
-            notes.pop()
-        say(at(0), high - 62, ".  ".join(notes) + "." if notes else "Every aircraft heard is on the scope." if count else "No aircraft with a position right now.", 17, "plain", dim)
-        how = "tens of meters" if unit["altitude_unit"] == "m" else "hundreds of feet"
-        if unit["radar_labels"] != "off":
-            say(at(0), high - 34, f"Labels: altitude in {how}, then speed" + (", then heading and type." if unit["radar_labels"] == "full" else "."), 17, "plain", dim)
-        return im
-
 
 class Airspace(View):
     """The sky from a tilt. Every aircraft stands on a post as tall as its altitude, against a cut-away wall marked in feet."""
     TILTS = {"low": 13, "medium": 20, "high": 31}
 
     KIND = "airspace"
+    ACROSS, COLUMNS, TITLE, POINTED = 590, (44, 168, 320, 334, 393, 404, 474, 546), "Airspace", False   # closer together than beside the radar, so the letters stay large
+    SHARE = 2 / 3   # of a wide screen. The list gets the rest; an upright screen is all sky
 
     def __init__(self, w, h, look):
-        super().__init__(w, h, look)
         self.upright = h > w
+        sky = w if self.upright else round(w * self.SHARE)
+        self.side, self.sheet = None if self.upright else (sky, 0, w - sky, h), None
+        w = sky   # from here on, the sky is all there is
+        super().__init__(w, h, look)
         self.u = min(w / 1300, h / 1000) if not self.upright else w / 900
         # The owner wants every map north up, so the far side is always north.
         self.facing, tilt = 0, math.radians(self.TILTS[look["airspace_tilt"]])
@@ -704,12 +724,12 @@ class Airspace(View):
         self.faces = {}   # which aircraft are drawn facing right
         self.lean, self.deep = math.sin(tilt), .24
         self.flat = max(.42, self.lean)   # how much planes and shadows are squashed, a little less than the ground so they stay readable
-        self.r = w * (.36 if not self.upright else .43)
+        self.r = w * (.41 if not self.upright else .43)
         self.cx = w / 2
         while True:   # a steep view needs a smaller floor, or no height is left for the altitudes
             flat = self.r * self.lean
             self.cy = h - 66 * self.u - flat / (1 - self.deep)
-            self.tall = min((self.cy - 104 * self.u) * (1 + self.deep) - flat, h * (.7 if self.upright else .52))   # the wall reaches up to just under the title
+            self.tall = min((self.cy - (104 if self.upright else 60) * self.u) * (1 + self.deep) - flat, h * (.7 if self.upright else .52))   # the wall reaches up to just under the title, which a wide screen has in the list
             if self.tall >= h * .34:
                 break
             self.r *= .97
@@ -782,14 +802,22 @@ class Airspace(View):
             im.paste(color, (0, top), edge.reduce(2))
         return cover
 
+    def backdrop(self, w, h):
+        """The empty sky, which goes on behind the list."""
+        s = self.s
+        im = Image.new("RGB", (w, h), s["face"])
+        shade = Image.linear_gradient("L").resize((w, h)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        im.paste(mix(s["face"], s["back"] if sum(s["back"]) < 380 else s["grid"], .55), (0, 0), shade)
+        return im
+
+    def under(self):
+        return "Looking north. Each post is as tall as its aircraft is high."
+
     def ground(self, reach):
         if reach in self.base:
             return self.base[reach]
         s, k = self.s, 2
-        im = Image.new("RGB", (self.w, self.h), s["face"])
-        top = mix(s["face"], s["back"] if sum(s["back"]) < 380 else s["grid"], .55)
-        shade = Image.linear_gradient("L").resize((self.w, self.h)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        im.paste(top, (0, 0), shade)
+        im = self.backdrop(self.w, self.h)
         scale = lambda pts: [(x * k, y * k) for x, y in pts]
         at = lambda d, b, f=0: self.at(d, b, f, 1)
         around = lambda d, f, a, b: [at(d, self.facing + i, f) for i in range(a, b + 1, 4)]
@@ -894,9 +922,15 @@ class Airspace(View):
             im.paste(ground.crop((aside, 0, self.w, self.h)), (0, 0))   # what is left at the right is under the details
             self.cx -= aside
         try:
-            return self.sky(im)
+            im = self.sky(im)
         finally:
             self.cx = self.w / 2
+        if not self.side:
+            return im
+        whole = Image.new("RGB", (self.w + self.side[2], self.h))
+        whole.paste(im, (0, 0))
+        whole.paste(self.list(), self.side[:2])
+        return whole
 
     def sky(self, im):
         s, u = self.s, self.u
@@ -934,27 +968,30 @@ class Airspace(View):
             else:
                 self.lying(d, x, y, t["track"], tone(c), 3.6)
             self.pick(d, t, x, y, full, 88, .5)
-        say = lambda x, y, words, px, face, fill, anchor="ls": d.text((x, y), words, font=load(face, max(9, round(px * u))), fill=fill, anchor=anchor)
-        mark, dim = s["mark"] if s["rim"] != "bevel" else s["ink"], mix(s["ink"], s["face"], .3)
-        say(26 * u, 48 * u, "Airspace", 34, "strong", mark)
-        say(self.w - 26 * u, 48 * u, f"Range {reach:g} {self.look['distance_unit']}", 22, "strong", s["ink"], "rs")
-        back = self.state.get("replay")
-        notes = [*([back["say"]] if back else []), f"{len(near)} aircraft shown"]
-        edge = sum(bool(t.get("edge")) for t in near)
-        if edge:
-            notes.append(f"{edge} on the edge, farther than {reach:g} {self.look['distance_unit']}")
-        if len(self.state["targets"]) > len(near):
-            notes.append(f"{len(self.state['targets']) - len(near)} beyond this range")
-        if self.state.get("more"):
-            notes.append(f"{self.state['more']} more not drawn")
-        if self.state["unplaced"]:
-            notes.append(f"{self.state['unplaced']} heard without a position")
-        say(26 * u, 76 * u, ".  ".join(notes) + ".", 17, "plain", dim)
-        words = ".  ".join(notes) + "."
-        keep = [(0, 0, 34 * u + wide("plain", words) * 17 * u, 84 * u), (self.w - 170 * u, 0, self.w, 84 * u), *own]
-        say(self.w - 26 * u, 76 * u, "Looking north", 17, "plain", dim, "rs")
+        moved = self.cx - self.w / 2   # to the left, while details cover the right
+        keep = [*own, *((a + moved, b, c + moved, e) for a, b, c, e in self.marks[reach][:8])]   # the eight compass marks come first
+        if self.upright:   # beside the list, its panel says all this
+            say = lambda x, y, words, px, face, fill, anchor="ls": d.text((x, y), words, font=load(face, max(9, round(px * u))), fill=fill, anchor=anchor)
+            mark, dim = s["mark"] if s["rim"] != "bevel" else s["ink"], mix(s["ink"], s["face"], .3)
+            say(26 * u, 48 * u, "Airspace", 34, "strong", mark)
+            say(self.w - 26 * u, 48 * u, f"Range {reach:g} {self.look['distance_unit']}", 22, "strong", s["ink"], "rs")
+            back = self.state.get("replay")
+            notes = [*([back["say"]] if back else []), f"{len(near)} aircraft shown"]
+            edge = sum(bool(t.get("edge")) for t in near)
+            if edge:
+                notes.append(f"{edge} on the edge, farther than {reach:g} {self.look['distance_unit']}")
+            if len(self.state["targets"]) > len(near):
+                notes.append(f"{len(self.state['targets']) - len(near)} beyond this range")
+            if self.state.get("more"):
+                notes.append(f"{self.state['more']} more not drawn")
+            if self.state["unplaced"]:
+                notes.append(f"{self.state['unplaced']} heard without a position")
+            say(26 * u, 76 * u, ".  ".join(notes) + ".", 17, "plain", dim)
+            words = ".  ".join(notes) + "."
+            keep += [(0, 0, 34 * u + wide("plain", words) * 17 * u, 84 * u), (self.w - 170 * u, 0, self.w, 84 * u)]
+            say(self.w - 26 * u, 76 * u, "Looking north", 17, "plain", dim, "rs")
         self.lamps = {}
-        for one in self.labels(flights, 17, (self.state.get("covered") or self.w, self.h - 40 * u), half, keep):
+        for one in self.labels(flights, 17, (min(self.w, self.state.get("covered") or self.w), self.h - 40 * u), half, keep):
             self.tag(d, *one, self.faint(full, one[0]), 1 - signs.FADES[one[0].get("quiet") or 0])
         self.spots = {t["hex"]: [round(x), round(y - (0 if t.get("alert") else 47 * u)), round((150 if t.get("alert") else 44) * u), bool(t.get("alert")), self.lamp(t, x, y, 44)] for t, x, y in flights}
         return im

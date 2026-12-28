@@ -41,7 +41,7 @@ class Units(unittest.TestCase):
         first = s.listed()
         s.state = {**s.state, "turned": True}
         other = s.listed()
-        self.assertAlmostEqual(float(other[0][0][7]), float(first[0][0][7]) * 1.609, delta=.1)
+        self.assertAlmostEqual(float(other[0][0][7]), float(first[0][0][7]) * 1.609, delta=.14)   # both are rounded to a tenth
         self.assertEqual((first[4], s.per), (other[4], 1))
         self.assertNotEqual(first, other)
 

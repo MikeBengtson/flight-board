@@ -32,7 +32,7 @@ Aircraft around your home, with north at the top. Each label has altitude, speed
 
 ![The sky from a tilt, with each aircraft on a post as tall as its altitude](guide/airspace.jpg)
 
-The same sky from a tilt. The taller the post, the higher the plane, and the arrow on the ground shows where it is headed. [More about the 3D airspace](HELP.md#radar-and-3d-airspace)
+The same sky from a tilt. The taller the post, the higher the plane, and the arrow on the ground shows where it is headed. The list beside it has every flight, nearest first. [More about the 3D airspace](HELP.md#radar-and-3d-airspace)
 
 ### Stats
 
