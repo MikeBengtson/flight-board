@@ -1892,6 +1892,9 @@ class TheTray(unittest.TestCase):
         except ImportError:
             self.skipTest("Pillow is not installed")
         self.direct = direct
+        clock = mock.patch("time.time", return_value=1_800_000_000.0)   # the pictures hold times, and must not change when a minute ends during the test
+        clock.start()
+        self.addCleanup(clock.stop)
 
     def state(self, how, tray, **more):
         rows = [{**p, "kind": "commercial"} for p in demo.samples()[:3]]
