@@ -1,7 +1,8 @@
 "use strict";
 /* The live board as something to use: flights open where they are, and the recorder's bar slides in from below.
+   A mouse brings the bar only at the very bottom edge, a finger with the small handle there. The owner asked for this.
    Everything works with a finger, a mouse, and the arrows and OK of a remote. The display itself has the same in board/watch.py. */
-const watch = { timer: 0, day: 0, last: null, paired: false, order: [] }, BAR_MS = 8000;
+const watch = { timer: 0, day: 0, last: null, paired: false, order: [] }, BAR_MS = 8000, LEFT_MS = 1200, EDGE = 8, EDGE_MS = 200;
 const bar = $("dvr"), sheet = $("sheet");
 const dvr = new Dvr($("deck"), async body => {
   if (!watch.paired) return "Pair this phone first: open Admin.";
@@ -26,12 +27,12 @@ async function learn(whole) {   // what the recorder is doing, and the hours whe
 }
 (async function again() { try { await learn(); } catch (e) { /* tick() in board.js says that the board is silent */ } setTimeout(again, 1000); })();
 
-function wake() {   // shows the whole bar. Without another touch it goes away again; during playback its first line stays
+function wake(ms = BAR_MS) {   // shows the whole bar. Without another touch it goes away again; during playback its first line stays
   const was = bar.classList.contains("open");
   bar.classList.add("open"); document.body.classList.add("taped");
   if (!was) learn(true).catch(() => {});
   clearTimeout(watch.timer);
-  watch.timer = setTimeout(() => dvr.hold ? wake() : rest(), BAR_MS);
+  watch.timer = setTimeout(() => dvr.hold ? wake() : rest(), ms);
 }
 function rest() {
   clearTimeout(watch.timer);
@@ -39,8 +40,18 @@ function rest() {
   if (!bar.classList.contains("past")) document.body.classList.remove("taped");
   if (bar.contains(document.activeElement)) document.activeElement.blur();
 }
-bar.addEventListener("pointerdown", wake); bar.addEventListener("input", wake); bar.addEventListener("focusin", wake); bar.addEventListener("scroll", wake, true);
-addEventListener("mousemove", e => { document.body.classList.add("mouse"); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3 && !sheet.open) wake(); });
+for (const what of ["pointerdown", "input", "focusin", "scroll"]) bar.addEventListener(what, () => wake(), true);
+bar.addEventListener("pointermove", () => { if (bar.classList.contains("open")) wake(); });
+bar.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && bar.classList.contains("open")) wake(LEFT_MS); });
+// The mouse has to stay at the edge for a moment, so that one on its way out of the window doesn't open the bar.
+const away = () => { clearTimeout(watch.edge); watch.edge = 0; };
+addEventListener("mousemove", e => {
+  document.body.classList.add("mouse");
+  if (e.clientY < innerHeight - EDGE || sheet.open) away();
+  else if (!watch.edge && !bar.classList.contains("open")) watch.edge = setTimeout(() => { away(); wake(); }, EDGE_MS);
+});
+document.documentElement.addEventListener("mouseleave", away);
+$("dvr-tab").onclick = () => wake();
 $("dvr-close").onclick = rest;
 
 // ---- the display's view, its range, and the last emergency, for paired phones and computers
@@ -129,14 +140,14 @@ sheet.onclose = () => {
 addEventListener("popstate", () => { if (sheet.open) sheet.close(); });
 if (history.state && history.state.flight) history.replaceState(null, "");
 
-// ---- taps. The picture knows where its flights are; anywhere else brings the bar
+// ---- taps. The picture knows where its flights are; anywhere else puts the bar away
 boardEl.addEventListener("click", e => { const el = e.target.closest("[data-flight]"); if (el) { e.stopPropagation(); openFlight(el.dataset.flight); } });
 document.addEventListener("click", e => {
   if (e.target.closest("#dvr, #sheet, a, button, input")) return;
   const img = $("painted"), at = room(img), x = (e.clientX - at.x) / at.w, y = (e.clientY - at.y) / at.h;
   const hit = !img.hidden && touch.find(([, a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
   if (hit) return openFlight(hit[0]);
-  bar.classList.contains("open") ? rest() : wake();
+  if (bar.classList.contains("open")) rest();
 });
 // A button for each flight lies over the picture, for the remote and for screen readers. Fingers and the mouse go through to the picture.
 function drawSpots() {
@@ -185,4 +196,3 @@ addEventListener("keydown", e => {
   if (next && next.length) to(next.find(b => b.getAttribute("aria-pressed") === "true") || next[row + turn === 1 ? 1 : 0]);
   if (row + turn === 0) rest();
 });
-wake();   // so that people see it is there

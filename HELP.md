@@ -187,7 +187,7 @@ Tap a flight on the **Display** tab. Its details offer the ways it can be follow
 
 The board always records what your radio hears and keeps the last 24 hours. There is nothing to start. Recording goes on while you watch a recording, and after a restart.
 
-**Where it is:** on the **DVR** tab of the [admin page](#the-admin-page), on the [live board](#on-a-phone-or-computer) in a bar that hides itself, and on the display with a [remote or keyboard](#remote-or-keyboard). They all steer the same playback, and everyone sees the same moment. Anyone at home can look at it; only [paired](#pair-a-phone) phones can steer.
+**Where it is:** on the **DVR** tab of the [admin page](#the-admin-page), on the [live board](#on-a-phone-or-computer) in a bar behind the small handle at the bottom edge, and on the display with a [remote or keyboard](#remote-or-keyboard). They all steer the same playback, and everyone sees the same moment. Anyone at home can look at it; only [paired](#pair-a-phone) phones can steer.
 
 | To do this | Use |
 |---|---|
@@ -292,7 +292,7 @@ The numbers are counted again every 20 seconds. Hours before the logbook began s
 
 At home, open `http://NAME.local:8090`, where NAME is your Pi's name, such as `http://flightpi.local:8090`. A phone held upright shows each flight as a full-width lane in the style you chose. Sideways, and on a tablet or computer, you see the same picture as on the display.
 
-Tap a flight for its [details](#flight-details). Tap anywhere else for the [recorder](#dvr), which hides again by itself.
+Tap a flight for its [details](#flight-details). For the [recorder](#dvr) and its buttons, move the mouse to the very bottom edge of the page, or tap the small handle there. They hide again when the mouse leaves them, or after 8 seconds without a touch. While a recording plays, one line with the time and the buttons stays.
 
 ![The live board on two phones, in the 1970s and the 2010s style](guide/phone-board.jpg)
 
