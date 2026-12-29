@@ -1690,7 +1690,7 @@ class Pictured:
             left, top = paint.live.scope.disc[:2] if paint.live.scope else (0, 0)
             touch = [[k, *share(*box)] for k, *box in paint.live.parts["rows"]] + [[k, *share(left + x - r, top + y - r, 2 * r, 2 * r)] for k, (x, y, r, *_) in paint.live.parts["spots"].items()]
         moves = [[*share(a, b, c, d), *share(e, f, 0, 0)[:2], int(new)] for a, b, c, d, e, f, new in self.screen.moves]
-        return {"signs": out, "touch": touch, "moved": self.screen.moved, "moves": moves, "back": "rgb(%d %d %d)" % paint.bg}
+        return {"signs": out, "touch": touch, "moved": self.screen.moved, "moves": moves, "foot": round(paint.foot / h, 4), "back": "rgb(%d %d %d)" % paint.bg}
 
 
 class Cards:

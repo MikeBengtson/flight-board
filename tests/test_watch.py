@@ -90,10 +90,12 @@ class Keys(unittest.TestCase, Base):
 
     def test_the_minutes_and_the_hours(self):
         self.press("down", "down")
+        self.assertEqual(self.bar()["focus"][0], "hours")   # they are drawn above the graph
+        self.press("down")
         self.assertEqual(self.bar()["focus"][0], "minutes")
         self.press("left", "left", "left")
         self.assertAlmostEqual(time.time() - self.b.replay.player.when, 180, delta=8)
-        self.press("down", "ok")   # the hour that is on show, from its start or from where the recording begins
+        self.press("up", "ok")   # the hour that is on show, from its start or from where the recording begins
         at = self.b.replay.player.when
         self.assertAlmostEqual(at, max(self.bar()["hour"], self.b.tracks.begins(time.time())), delta=2)
 
@@ -103,7 +105,7 @@ class Keys(unittest.TestCase, Base):
                 del self.b.tracks.minutes[at]
         self.b.tracks.minutes[int(self.now // 60) - 600] = 0
         self.b.tracks.sure = int(self.now // 60) - 600
-        self.press("down", "down", "down", *["left"] * 5, "ok")
+        self.press("down", "down", *["left"] * 5, "ok")
         self.assertFalse(self.b.replay.on)
         self.assertEqual(self.bar()["note"], "No recording in that hour")
 

@@ -257,8 +257,9 @@ figcaption .pill { font-size: .74em; flex: none; }
 body.mouse { cursor: auto; }
 #dvr-tab { position: fixed; z-index: 7; left: 50%; bottom: 0; width: 120px; height: calc(26px + env(safe-area-inset-bottom)); margin-left: -60px; padding: 0; border: 0; background: none; cursor: pointer; }
 #dvr-tab::after { content: ""; position: absolute; left: 34px; right: 34px; bottom: calc(5px + env(safe-area-inset-bottom)); height: 5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #0009; opacity: .45; }
-#dvr-tab:hover::after, #dvr-tab:focus-visible::after { opacity: 1; } body.taped #dvr-tab { display: none; }
-#dvr { position: fixed; inset: auto 0 0; z-index: 8; padding: 10px 16px calc(8px + env(safe-area-inset-bottom)); background: #0b1220f2; border-top: 1px solid #ffffff33; font: 16px/1.35 B612, sans-serif; transform: translateY(102%); visibility: hidden; transition: transform .25s, visibility .25s; cursor: auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 16px;
+#dvr-tab:hover::after, #dvr-tab:focus-visible::after { opacity: 1; } body.taped #dvr-tab { display: none; } body.taped footer { visibility: hidden; }   /* one tray at a time */
+#dvr:not(.open) { align-content: center; }
+#dvr { position: fixed; inset: auto 0 0; z-index: 8; padding: 10px 16px calc(8px + env(safe-area-inset-bottom)); background: #0b1220; box-sizing: border-box; border-top: 1px solid #ffffff33; font: 16px/1.35 B612, sans-serif; transform: translateY(102%); visibility: hidden; transition: transform .25s, visibility .25s; cursor: auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 16px;
   --dvr-ink: #fff; --dvr-soft: #b9c5d6; --dvr-mark: #ffd34d; --dvr-mark-ink: #ffd34d; --dvr-on-mark: #0b1220; --dvr-key: #243249; --dvr-bar: #7fb4ea; --dvr-back: #0b1220; }
 #dvr.open, #dvr.past { transform: none; visibility: visible; transition: transform .25s; }   /* seen at once, or the arrows of a remote find nothing to choose */
 #dvr:not(.open) .more, #dvr:not(.open) .ways, #dvr:not(.open) .note:not(.told) { display: none; }

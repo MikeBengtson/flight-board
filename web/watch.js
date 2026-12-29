@@ -20,12 +20,18 @@ async function learn(whole) {   // what the recorder is doing, and the hours whe
   const s = await r.json();
   if (day) watch.day = Date.now();
   watch.paired = s.paired;
-  dvr.show(s);
+  dvr.show(s); cover();
   watch.wants = s.wants; watch.last = (s.events || [])[0]; watch.live = !s.now; drawWants();
   bar.classList.toggle("past", !!s.now);
   document.body.classList.toggle("taped", !!s.now || bar.classList.contains("open"));
 }
 (async function again() { try { await learn(); } catch (e) { /* tick() in board.js says that the board is silent */ } setTimeout(again, 1000); })();
+
+function cover() {   // the bar takes the place of the panel in the picture, so that there are never two along the bottom
+  const img = $("painted"), at = !img.hidden && foot && room(img);
+  bar.style.minHeight = at ? `${Math.ceil(innerHeight - at.y - at.h * (1 - foot))}px` : "";
+}
+addEventListener("resize", cover);
 
 function wake(ms = BAR_MS) {   // shows the whole bar. Without another touch it goes away again; during playback its first line stays
   const was = bar.classList.contains("open");
@@ -183,6 +189,7 @@ addEventListener("keydown", e => {
   if (back) { e.preventDefault(); return bar.classList.contains("open") ? rest() : here.blur(); }
   if (e.key === "Enter" && here.dataset.flight && here.tagName !== "BUTTON") return void openFlight(here.dataset.flight);
   if (e.key === "Enter" && here === document.body) return wake();
+  if (e.key === "Enter" && here.type === "range") { wake(); return void dvr.send({ press: "toggle" }); }   // as on the display
   if (!way && !turn) return;
   if (here.type === "range" && way) return;   // the slider moves by itself
   e.preventDefault();

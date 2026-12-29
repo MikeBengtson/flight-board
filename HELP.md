@@ -209,21 +209,30 @@ The board always records what your radio hears and keeps the last 24 hours. Ther
 
 A USB keyboard, or a USB or wireless remote that acts as one, works the display without a phone. Plug it into the Pi. There is nothing to set up.
 
+The strip along the bottom normally shows the status panel. Your keys put one of two things in its place, never both: **Down** brings the [recorder](#dvr), **Up** brings the [menu](#the-menu-on-the-display). After 15 seconds without a key, the panel returns. While a recording plays, the recorder stays.
+
+| Key | With the flights | In the recorder | In the menu |
+|---|---|---|---|
+| **Left**, **Right** | Chooses a flight, which gets a frame for a minute. With details open, shows the next flight's | Next button or hour. On the graph, one minute, or five while you hold the key | Next choice |
+| **OK** or **Enter** | Opens the chosen flight's details, or closes them | Presses the button, plays the hour, or on the graph plays and pauses | Chooses |
+| **Down** | Opens the recorder | From the buttons to the hours, then to the graph | Closes the menu. Press it again for the recorder |
+| **Up** | Opens the menu | Back up, and from the buttons to the flights | Nothing |
+| **Back**, **Esc** or **Backspace** | Closes the details | Closes open details first, then the recorder | Goes back one step, then closes |
+
+These keys work at any time:
+
 | Key | What it does |
 |---|---|
-| **Left**, **Right** | Chooses a flight, which gets a frame. In the bar, moves to the next button, minute or hour |
-| **OK** or **Enter** | Opens the chosen flight's details, or presses the chosen button |
-| **Down** | Goes down into the recorder's bar, to the graph and to the hours |
-| **Up** | Goes back up. From the flights, opens the [menu](#the-menu-on-the-display) |
-| **Menu** | Opens or closes the menu, if the remote has this key |
-| **Back** or **Esc** | Closes the menu, the details, then the bar |
-| **Play**, **Pause**, **Forward**, **Rewind**, **Stop** | The recorder, if the remote has these keys. **Stop** returns to live |
+| **Space**, or **Play/Pause** on a remote | Pauses, or plays again |
+| **L**, or **Stop** on a remote | Returns to live |
+| **Play**, **Pause**, **Forward**, **Rewind** | The recorder, if the remote or keyboard has these keys. While live, **Play** only opens it |
+| **Menu** | Opens or closes the menu, if there is such a key |
 
-The same keys work on the live board in a browser. There, **L** returns to live as well.
+**On the live board in a browser** the same keys work, except **Menu**. The recorder and the menu's buttons are in one tray there. **Down** opens it at the recorder and goes on down to those buttons; **Up** from the flights goes straight to them. It hides after 8 seconds without a key. On the graph, **Left** and **Right** move 10 seconds. With details open, **Up** and **Down** scroll them. The buttons are there on [paired](#pair-a-phone) phones and computers.
 
 #### The menu on the display
 
-Press **Up** from the flights. **Left** and **Right** move, **OK** chooses, **Back** goes back.
+Press **Up** from the flights. **Left** and **Right** move, **OK** chooses, **Back** goes back. It takes the place of the panel or the recorder along the bottom.
 
 ![The menu along the bottom of the 3D airspace: View, Range, Follow and Last emergency](guide/menu.jpg)
 

@@ -1,6 +1,6 @@
 """What somebody does at the display with only a remote or a keyboard: choose a flight, open it, and use the recorder.
 
-There are four rows, from top to bottom: the flights, the buttons, the minutes of one hour, and the hours. Up and down move
+There are four rows, from top to bottom: the flights, the buttons, the hours, and the minutes of one hour. Up and down move
 between them, left and right within one. Up from the flights opens the menu: the view, its range, following, and the last emergency. The browser's page (web/watch.js) works the same way, but each page chooses for itself.
 """
 import logging
@@ -11,7 +11,7 @@ from . import look
 
 BAR_S, PICK_S = 15, 60     # how long the bar and a chosen flight stay after the last key
 MINUTE_S, FAR_S = 60, 300  # one step along the minutes, and one while the key is held down
-ROWS = "flights", "buttons", "minutes", "hours"
+ROWS = "flights", "buttons", "hours", "minutes"   # as they are drawn, and as in the browser
 BUTTONS = "back", "toggle", "forward", "live"
 MENU = "view", "range", "follow", "emergency"
 log = logging.getLogger("board.watch")

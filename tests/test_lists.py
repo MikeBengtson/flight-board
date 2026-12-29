@@ -133,6 +133,7 @@ class TheBrowser(unittest.TestCase):
             time.sleep(.1)
         self.assertEqual({t[0] for t in live["touch"]}, {r["hex"] for r in b.state["rows"] if r})
         self.assertTrue(all(0 <= v <= 1 for t in live["touch"] for v in t[1:]))
+        self.assertTrue(.02 < live["foot"] < .4, live["foot"])   # the recorder's bar takes the place of the panel
 
 
 if __name__ == "__main__":

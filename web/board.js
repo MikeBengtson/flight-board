@@ -384,6 +384,7 @@ function drawPainted(s) {
   }).catch(() => { img.hidden = $("beam").hidden = true; drawLamps(null); }).finally(() => { painting = false; });
 }
 
+let foot = 0;     // the share of the picture that the panel along the bottom takes
 let touch = [];   // where each flight is in the picture. watch.js opens them
 
 // Where the picture is on the page: it is as large as fits, in the middle.
@@ -393,7 +394,7 @@ function room(img) {
 }
 // The signs of the radio lie over the picture and show at the moment something comes in.
 function drawLamps(live) {
-  touch = live ? live.touch : [];
+  touch = live ? live.touch : []; foot = live ? live.foot : 0;
   const all = live ? live.signs : [], at = live && room($("painted"));
   while (lamps.length > all.length) lamps.pop().remove();
   all.forEach(([name, x, y, w, h, src], i) => {
