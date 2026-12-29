@@ -20,6 +20,7 @@ from .scope import ALERT, ARROW, KINDS, PLANE, SKINS, View, blended, dashes, mix
 
 LABELS = 20      # so many aircraft get words; the others stay plain
 CREDIT = "Airport map: OpenStreetMap contributors"
+EXPECT = ("flight", "this flight"), ("city", "same city")   # why a departure will probably be heard at home, in the words over the list
 
 
 # What differs from the 2020s skin of the radar. asphalt: runways. By day, elegant and casual are light.
@@ -296,7 +297,7 @@ class Field(View):
             say(pad, y, line, 16, "plain", mark if line is not by else dim, room=right - pad)
             y += 23
         lists = ("Arrivals", state["arrivals"], "from"), ("Departures", state["departures"], "to")
-        low = H - 46
+        low = H - (68 if any(t.get("expect") for t in state["departures"]) else 46)
         if self.two:
             half = (right - pad - 40) / 2
             spots = [(pad, y, half, low), (pad + half + 40, y, half, low)]
@@ -306,6 +307,14 @@ class Field(View):
         unit = self.read["distance_unit"]
         scale = PER_MI[unit]
         self.rows = []
+
+        def badge(right, base, text, by, px=17):
+            """How many minutes after takeoff a flight should be heard here: filled for a flight that was heard before, outlined for others to its city."""
+            wide_ = wide("strong", text) * px + 16
+            box = [(right - wide_) * v, (base - px - 3) * v, right * v, (base + 6) * v]
+            d.rounded_rectangle(box, (px + 9) / 2 * v, fill=mark if by == "flight" else None, outline=mark, width=max(1, round(1.8 * v)))
+            say(right - wide_ / 2, base, text, px, "strong", (s["panel"] if sum(abs(a - b) for a, b in zip(s["panel"], mark)) > 200 else ink) if by == "flight" else mark, "ms")
+            return wide_
         for (title, rows, way), (x, top, room, end) in zip(lists, spots):
             tall = 40
             most = max(1, int((end - top - 46) // tall))
@@ -314,6 +323,12 @@ class Field(View):
             d = ImageDraw.Draw(im)
             say(x, top + 25, title, 22, "strong", mark)
             say(x + room, top + 25, f"Away {unit}", 15, "plain", dim, "rs")
+            hopeful = any(t.get("expect") for t in rows[:most])
+            if hopeful:   # what the two badges mean
+                at = x + room - 75
+                for by, words_ in reversed(EXPECT):
+                    at -= say(at, top + 25, words_, 15, "plain", dim, "rs") + 6
+                    at -= badge(at, top + 25, "min", by, 13) + 12
             for i, t in enumerate(rows[:most]):
                 base, c = top + 34 + tall * i + 30, KINDS.get(t.get("kind"), ink) if s.get("kinds") and not light else ink
                 self.rows.append([t["hex"], *(round(q) for q in (self.side[0] + (x - 5) * v, self.side[1] + (base - 27) * v, (room + 10) * v, tall * v))])
@@ -324,8 +339,12 @@ class Field(View):
                 say(x, base, t["name"], 21, "strong", c, room=room * .2)
                 place = t.get("place")
                 say(x + room * .21, base, place["code"] if place else t.get("type") or "", 21, "strong" if place else "plain", c if place else dim)
-                say(x + room * .32, base, place["city"] if place else "Route not known", 18, "plain", c if place else dim, room=room * .27)
-                say(x + room * .6, base, t["phase"], 19, "plain", c, room=room * .27)
+                say(x + room * .32, base, place["city"] if place else "Route not known", 18, "plain", c if place else dim, room=room * (.2 if hopeful else .27))
+                took = 0
+                if t.get("expect"):
+                    took = badge(x + room - 72, base, f"~{t['expect']['minutes']} min" if t["expect"]["minutes"] else "soon", t["expect"]["by"])
+                start = x + room * (.53 if hopeful else .6)
+                say(start, base, t["phase"].replace("Climbing out", "Climbing") if hopeful else t["phase"], 17 if hopeful else 19, "plain", c, room=x + room - 72 - took - 8 - start if took else room * .27)
                 say(x + room, base, f"{t['distance'] * scale:.1f}", 21, "strong", c, "rs")
                 if t["heard"]:
                     q = 3.4 * v
@@ -333,6 +352,8 @@ class Field(View):
                     d.ellipse([a - q, b - q, a + q, b + q], fill=mark)
             if not rows:
                 say(x, top + 64, f"No {title.lower()} close by right now", 18, "plain", dim)
+        if low < H - 46:
+            say(pad, H - 48, "~ min: about how long after takeoff your radio should hear it, from your logbook.", 15.5, "plain", dim, room=right - pad)
         source = "Outlined: invented flights.  " if state["source"] == "demo" else f"Outlined: online from {state['source']}.  " if state["source"] else ""
-        say(pad, H - 26, source + ("Filled, with a dot: received here by radio.  " if state["heard"] else "") + ("Ringed: can be followed to you." if any(t.get("follow") for t in state["targets"]) else ""), 15.5, "plain", dim, room=right - pad)
+        say(pad, H - 26, source + ("Filled, with a dot: heard by radio.  " if state["heard"] else "") + ("Ringed: can be followed." if any(t.get("follow") for t in state["targets"]) else ""), 15.5, "plain", dim, room=right - pad)
         return im

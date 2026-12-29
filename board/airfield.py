@@ -275,8 +275,9 @@ class Airfield:
         """{hex: aircraft} from the internet, unless that is too old."""
         return self.planes if now - self.at < OLD_S else {}
 
-    def report(self, a, own, look, now, describe, reach, picked=None):
-        """Everything the view shows. own: what the board's own antenna hears, which comes first. describe adds names and routes."""
+    def report(self, a, own, look, now, describe, reach, picked=None, expect=None):
+        """Everything the view shows. own: what the board's own antenna hears, which comes first. describe adds names and routes.
+        expect: tells for a departure that is not heard yet whether it probably will be, see flyover.py."""
         self.choose(a)
         self.map(a)
         near = lambda p: p["lat"] is not None and distance_nm(a["lat"], a["lon"], p["lat"], p["lon"]) < REACH_MI * NM_PER_MI
@@ -297,7 +298,7 @@ class Airfield:
                 trail.append((round(away, 2), round(at, 1), p["altitude"] or 0))
             rows.append({"hex": hexid, "name": p["callsign"] or p["registration"] or hexid, "distance": away, "bearing": at, "altitude": p["altitude"], "rate": p["rate"], "speed": p["speed"],
                          "track": p["track"], "type": p["type"], "ground": p["ground"], "phase": f"{phase} {runway}" if runway else phase, "way": way, "heard": hexid in mine, "trail": list(trail),
-                         "edge": False, "place": None, "kind": None, "plane": p})
+                         "edge": False, "expect": None, "place": None, "kind": None, "plane": p})
         for key in [k for k in self.trails if k not in planes]:
             del self.trails[key]
             self.last.pop(key, None), self.did.pop(key, None)
@@ -309,7 +310,7 @@ class Airfield:
                 r, end = p.get("route"), "origin" if t["way"] == "in" else "destination"
                 here = {a["code"], a.get("icao"), a.get("iata")}
                 if r and r["destination" if t["way"] == "in" else "origin"]["code"] in here:
-                    t["place"] = {k: r[end].get(k) for k in ("code", "city", "flag", "home")}
+                    t["place"] = {k: r[end].get(k) for k in ("code", "city", "flag", "home", "country")}
                     t["route"] = [t["place"]["code"], a["code"]] if t["way"] == "in" else [a["code"], t["place"]["code"]]
                 elif r and not self.elsewhere(p):   # landing here on a route that names other places: that route is not today's
                     r = None
@@ -317,6 +318,8 @@ class Airfield:
                 if not t["place"] and (r or not runway_of(t) and t["distance"] * NM_PER_MI > LOCAL_NM):   # it passes by, or uses another airport
                     t["way"], t["phase"] = None, None
                     continue
+                if expect and t["way"] == "out" and not t["heard"]:
+                    t["expect"] = expect(p["flight"], t["place"])
                 lists[t["way"]].append(t)
         w = self.weather
         shown = [t for t in rows if t["distance"] <= REACH_MI]

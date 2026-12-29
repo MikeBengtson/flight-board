@@ -215,6 +215,10 @@ def sheet(p, look, now, book=None, filed=None, answered=True, problem=None, keye
         j, at = p.get("journey") or {}, p.get("airport")
         facts = known([("Took off", j.get("took_off") and timed(j["took_off"]) + " (est.)"), ("Lands", j.get("lands") and timed(j["lands"]) + " (est.)"),
                        (at and ("Landing at" if at["way"] == "to" else "Took off from"), at and f"{at['name']} ({at['code']})")])
+        e, often = p.get("expect"), lambda n: f"{n:,} times" if n > 1 else "once"
+        if e:
+            facts += known([("Should be heard here", f"about {e['minutes']} min after takeoff" if e["minutes"] else "soon after takeoff"),
+                            ("Because", f"this flight was heard here {often(e['times'])}" if e["by"] == "flight" else f"flights to {route['destination']['city'] if route else 'that city'} were heard here {often(e['times'])}")])
         if route:
             out["ends"] = ends(route)
         note = problem or ("Looking for a filed plan" if keyed and not answered else "No filed plan was found. " if keyed else "") if not route else \

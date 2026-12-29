@@ -155,12 +155,29 @@ Add an airport under [Your airports](#your-airports), then tap **Airport** on th
 - **Landing on** and **Leaving from** are the runways that flights have used in the last half hour. While too few have, they are the ones that face the wind, and the panel says so.
 - **Weather** is the airport's own latest report. **Delays** are what the FAA announces, so only for airports in the United States.
 - **Arrivals** and **Departures** hold flights with a known route to or from the airport, and nearby ones that are clearly landing or leaving.
+- **~6 min** beside a departure means your radio will probably hear it, about that many minutes after takeoff. See [Which departures will come your way](#which-departures-will-come-your-way).
 - Private and military aircraft may be missing or have no route.
 - This view always has an up-to-date look, because airports change with the decades. The [amount of detail](#display) still changes it: Elegant is plain, Casual is an illustrated map under the airport's own weather, and Dense labels more.
 
 ![The airport view in three amounts of detail: Elegant, Casual and Dense](guide/airport-looks.jpg)
 
 It needs the internet, and asks only while this view is on or a flight is followed to an airport.
+
+#### Which departures will come your way
+
+The board compares each departure with your own logbook of the last 30 days:
+
+| Mark | What it means |
+|---|---|
+| **Filled**, such as **~6 min** | Your radio has heard this same flight number from this airport before |
+| **Outlined**, such as **~9 min** | It has heard other flights from this airport to the same city |
+| None | Neither, or your radio hears the flight already. Then it has a dot |
+
+- The minutes count from takeoff. They are the usual time after which your radio first heard that flight, or else flights to that city, or else any departure from this airport. The board works this out from where a flight was when it was first heard, so take it as an estimate.
+- **soon** in place of minutes means there is nothing to base a time on yet.
+- A flight number that now goes to another city doesn't count as the same flight.
+- It is a likely guess, not a promise. Flights take other ways in other winds.
+- The phone shows the same marks under **Display**, and the flight's details say why it has one. The longer your board runs, the more it knows.
 
 ### Follow a flight
 

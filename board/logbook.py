@@ -13,6 +13,8 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from .flyover import flown
+
 GAP_S, SAVE_S, SETTLE, DAY_S = 1800, 15, 3, 86400
 SORTS = {"recent": "last_seen DESC", "new": "first_seen DESC", "visits": "visits DESC, last_seen DESC",
          "closest": "closest IS NULL, closest", "farthest": "farthest DESC", "name": "name"}
@@ -59,6 +61,9 @@ class Logbook:
         for name in ("origin_country", "destination_country", "origin_code", "destination_code"):
             if name not in have:
                 self.db.execute(f"ALTER TABLE visits ADD COLUMN {name} TEXT")
+        if "wait" not in have:
+            self.db.execute("ALTER TABLE visits ADD COLUMN wait INTEGER")   # about how many seconds after takeoff it was first heard
+        self.db.execute("CREATE INDEX IF NOT EXISTS visits_origin ON visits (origin_code, start)")
         self.db.create_function("country_name", 1, lambda code: COUNTRIES.get(code, str(code).upper()))
         self.lock = threading.Lock()
         self.live = {}      # hex -> the visit going on now
@@ -89,6 +94,10 @@ class Logbook:
                     for k in ("origin", "destination"):
                         v[k], v[k + "_country"] = p["route"][k]["city"], p["route"][k].get("country")
                         v[k + "_code"] = p["route"][k].get("code")
+                if v["spot"] is None and p.get("lat") is not None:
+                    v["spot"] = p["lat"], p["lon"], p.get("altitude"), p.get("rate")
+                if v["spot"] and p.get("route"):   # only the first position tells how long after takeoff it can be heard here
+                    v["wait"], v["spot"] = flown(v["spot"], p["route"]["origin"]), False
                 v["dirty"] = True
             if now - self.saved >= SAVE_S:
                 self.saved = now
@@ -106,11 +115,11 @@ class Logbook:
         """Picks up a visit that a restart interrupted, or starts another."""
         old = self.db.execute("SELECT * FROM visits WHERE hex=? ORDER BY start DESC LIMIT 1", (hexid,)).fetchone()
         blank = {"hex": hexid, "id": None, "start": now, "end": now, "count": 0, "closest": None, "farthest": None, "lowest": None, "signal": None,
-                 "origin": None, "destination": None, "origin_country": None, "destination_country": None, "origin_code": None, "destination_code": None, "dirty": True, "first": old is None, **dict.fromkeys(KEYS)}
+                 "origin": None, "destination": None, "origin_country": None, "destination_country": None, "origin_code": None, "destination_code": None, "wait": None, "spot": None, "dirty": True, "first": old is None, **dict.fromkeys(KEYS)}
         if old and now - old["end"] <= GAP_S:
             only = self.db.execute("SELECT COUNT(*) FROM visits WHERE hex=?", (hexid,)).fetchone()[0] == 1
-            blank.update({k: old[k] for k in ("id", "start", "end", "closest", "farthest", "lowest", "flight", "origin", "destination", "origin_country", "destination_country", "origin_code", "destination_code")},
-                         count=SETTLE, first=only)
+            blank.update({k: old[k] for k in ("id", "start", "end", "closest", "farthest", "lowest", "flight", "origin", "destination", "origin_country", "destination_country", "origin_code", "destination_code", "wait")},
+                         count=SETTLE, first=only, spot=False)
         return blank
 
     @staticmethod
@@ -126,13 +135,13 @@ class Logbook:
                 if not self.sure(v):
                     continue
                 fresh = v["id"] is None
-                row = [v[k] for k in ("hex", "flight", "origin", "destination", "start", "end", "closest", "farthest", "lowest", "origin_country", "destination_country", "origin_code", "destination_code")]
+                row = [v[k] for k in ("hex", "flight", "origin", "destination", "start", "end", "closest", "farthest", "lowest", "origin_country", "destination_country", "origin_code", "destination_code", "wait")]
                 if fresh:
                     v["id"] = self.db.execute("INSERT INTO visits (hex, flight, origin, destination, start, end, closest, farthest, lowest, "
-                                              "origin_country, destination_country, origin_code, destination_code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", row).lastrowid
+                                              "origin_country, destination_country, origin_code, destination_code, wait) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row).lastrowid
                 else:
                     self.db.execute("UPDATE visits SET hex=?, flight=?, origin=?, destination=?, start=?, end=?, closest=?, farthest=?, lowest=?, "
-                                    "origin_country=?, destination_country=?, origin_code=?, destination_code=? "
+                                    "origin_country=?, destination_country=?, origin_code=?, destination_code=?, wait=COALESCE(?, wait) "
                                     "WHERE id=?", row + [v["id"]])
                 self.db.execute(
                     "INSERT INTO aircraft (hex, registration, type, type_name, picture, shape, airline, flight, kind, year, first_seen, last_seen, "
@@ -312,6 +321,18 @@ class Logbook:
         return {"arrivals": sum(at(v, "destination") for v in some), "departures": sum(at(v, "origin") and not at(v, "destination") for v in some),
                 "international": sum(bool(v["origin_country"] and v["destination_country"]) and v["origin_country"] != v["destination_country"] for v in some),
                 "commercial": kinds["commercial"], "private": kinds["private"]}
+
+    def departures(self, codes, city, since):
+        """Every visit since then of a flight that left this airport. city: for visits from before codes were kept."""
+        marks = ",".join("?" * len(codes))
+        with self.lock:
+            return [dict(v) for v in self.db.execute(f"SELECT id, hex, flight, destination, destination_country, start, wait FROM visits WHERE start > ? AND (origin_code IN ({marks}) "
+                                                     "OR origin_code IS NULL AND origin = ?) ORDER BY start", (since, *codes, city or ""))]
+
+    def waited(self, found):
+        """Adds the seconds since takeoff to visits that lack them. found: visit -> seconds."""
+        with self.lock, self.db:
+            self.db.executemany("UPDATE visits SET wait=? WHERE id=? AND wait IS NULL", [(s, i) for i, s in found.items()])
 
     def day(self, now=None):
         """The last 24 hours for the graphs. Each aircraft counts once in an hour, once in its kind and once in its model.

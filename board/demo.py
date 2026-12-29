@@ -84,7 +84,7 @@ def field():
     f.demo = traffic
     for ago in range(40, -1, -8):
         f.keep(a, now - ago)
-        out = f.report(a, [], look.tidy({}), now - ago, describe, 10)
+        out = f.report(a, [], look.tidy({}), now - ago, describe, 10, expect=lambda flight, to: {"DL 931": {"by": "flight", "times": 4, "minutes": 6}}.get(flight) or to and {"by": "city", "times": 9, "minutes": 7 + len(to["city"]) % 4})
     return out
 
 

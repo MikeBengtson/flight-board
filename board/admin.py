@@ -283,7 +283,7 @@ class Admin:
         from .airfield import words
         from .radar import PER_MI
         f, b, chosen = s.get("field"), self.board, self.board.look
-        row = lambda t: {k: t.get(k) for k in ("hex", "name", "type", "kind", "phase", "heard", "distance", "altitude", "speed", "place", "follow", "alert")}
+        row = lambda t: {k: t.get(k) for k in ("hex", "name", "type", "kind", "phase", "heard", "distance", "altitude", "speed", "place", "follow", "alert", "expect")}
         air = f and words(f["weather"], chosen)
         return {"my_airports": [{k: a.get(k) for k in ("code", "name", "state")} for a in b.mine],
                 "follow": b.follow and b.follow.report(chosen["distance_unit"], PER_MI[chosen["distance_unit"]]),

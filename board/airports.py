@@ -92,8 +92,8 @@ class Airports:
         """Marks the ends of the route that are on the list, or adds the airport that a flight without a route uses."""
         r, p["airport"] = p["route"], None
         if r:
-            known = {c: a["code"] for a in mine for c in (a["code"], a.get("icao"), a.get("iata")) if c}
-            p["route"] = {k: {**end, "home": end["code"] in known} for k, end in r.items()}   # a copy: the lookup keeps its own
+            known = {c: a for a in mine for c in (a["code"], a.get("icao"), a.get("iata")) if c}
+            p["route"] = {k: {**end, "home": end["code"] in known, "feet": known.get(end["code"], {}).get("feet")} for k, end in r.items()}   # a copy: the lookup keeps its own
         elif p.get("route_state") != "waiting":
             p["airport"] = (self.seen.get(p["hex"]) or {}).get("what")
         return p

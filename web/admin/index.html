@@ -81,6 +81,7 @@ nav button[aria-current] { color: #fff; font-weight: 700; box-shadow: inset 0 4p
 #logone img[src^="/flags"] { width: 120px; margin: 8px 0; box-shadow: 0 0 0 1px #0003; }
 #logone img { max-width: 340px; margin: 8px auto; }
 .pill { background: var(--gold); color: var(--ink); font-weight: 700; font-size: 13px; border-radius: 99px; padding: 2px 9px; margin-left: 6px; text-transform: uppercase; white-space: nowrap; }
+.pill.likely { text-transform: none; } .pill.likely.flight { background: var(--teal); color: #fff; } .pill.likely.city { background: none; box-shadow: inset 0 0 0 2px var(--teal); }
 .pill.homebound { background: #ffb260; } .pill.outbound { background: none; box-shadow: inset 0 0 0 2px #d9822a; } .pill.alert { background: #c81e1a; color: #fff; }
 .state.alert { background: #c81e1a; animation: alert 1s steps(1) infinite; } @keyframes alert { 50% { background: #80101a; } }
 .levels { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; margin-left: 8px; vertical-align: -1px; } .levels i { width: 3px; background: var(--teal); } .levels i.no { opacity: .25; }
@@ -561,8 +562,9 @@ function drawField(s) {
   const f = s.field;
   if (seen(s) !== "airport" || !f) return put("field", "");
   const w = f.weather, r = f.runways || {}, by = { traffic: "from the traffic", wind: "by the wind" }[r.by] || "";
-  const line = (p, way) => tap(p.hex, s.open, `${esc(p.name)}${kindPill(p.kind)}${signsOf(p)}`, num(has(p.distance) ? Math.round(p.distance * 10) / 10 : null, " mi"),
-    [p.place ? `${way} ${end(p.place)}` : "", esc(p.type || ""), [esc(p.phase || ""), p.heard ? HEARD : ""].filter(Boolean).join(", ")].filter(Boolean).join("<br>"));
+  const line = (p, way) => tap(p.hex, s.open, `${esc(p.name)}${kindPill(p.kind)}${signsOf(p)}${p.expect ? `<span class="pill likely ${p.expect.by}">${p.expect.minutes ? `~${p.expect.minutes} min` : "soon"}</span>` : ""}`, num(has(p.distance) ? Math.round(p.distance * 10) / 10 : null, " mi"),
+    [p.place ? `${way} ${end(p.place)}` : "", esc(p.type || ""), [esc(p.phase || ""), p.heard ? HEARD : ""].filter(Boolean).join(", "),
+      p.expect ? `Should be heard here ${p.expect.minutes ? `about ${p.expect.minutes} min` : "soon"} after takeoff: ${p.expect.by === "flight" ? "this flight" : "flights to this city"} heard ${p.expect.times > 1 ? `${p.expect.times} times` : "once"} before` : ""].filter(Boolean).join("<br>"));
   const list = (title, rows, way, none) => `<h2>${title}</h2><div class="box">${rows.map(p => line(p, way)).join("") || `<div class="row"><span>${none}</span></div>`}</div>`;
   const facts = [w && row(esc(w.words), esc(w.category || ""), esc([w.wind, w.visibility, w.ceiling].filter(Boolean).join(", "))),
     (r.landing || []).length && row("Landing on", esc(r.landing.join(", ")), by), (r.leaving || []).length && row("Leaving from", esc(r.leaving.join(", ")), by),

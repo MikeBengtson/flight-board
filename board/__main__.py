@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from . import airfield, airports, alarm, demo, detail, look, pages, plugins, qr, receivers, remote, surprise, terrain, tracks, update, watch
+from . import airfield, airports, alarm, demo, detail, flyover, look, pages, plugins, qr, receivers, remote, surprise, terrain, tracks, update, watch
 from .admin import Admin, same_site
 from .airframes import Airframes
 from .feeds import Feed
@@ -177,6 +177,7 @@ class Board:
         self.terrain = terrain.Terrain(Path(logbook).parent / "terrain" if kept else "/nonexistent", online=kept and not is_demo)
         self.tracks = tracks.Tracks(Path(logbook).parent / "tracks.sqlite" if kept else ":memory:")
         self.replay = tracks.Replay(self.tracks, cfg["location"], cfg["radar"])
+        self.flyovers = flyover.Flyovers(self.logbook, self.tracks)
         self.pulses, self.senses = Pulses(lambda: self.feed.receiver() if self.source == "receiver" else None), Senses()
         self.alarms, self.attended, self.before = alarm.Alarms(), {}, None   # emergencies, those the display has already turned to, and what was followed until then
         self.weather = Weather()
@@ -394,9 +395,11 @@ class Board:
         if not a or a["state"] != "found" or self.view_now(now) != "airport" and not lost:
             return None
         self.field.keep(a, now)
+        self.flyovers.fill(a)
+        self.flyovers.count(a, now)
         chosen, picked = self.look, f.hex if f else self.open and self.open["hex"]
         describe = lambda p: self.airports.tell(self.pictures.describe(self.lookup.describe(p)), self.mine)
-        out = self.field.report(a, self.planes if self.source in ("receiver", "demo") else [], chosen, now, describe, int(chosen["airport_range"]), picked)
+        out = self.field.report(a, self.planes if self.source in ("receiver", "demo") else [], chosen, now, describe, int(chosen["airport_range"]), picked, self.flyovers.expect)
         loc, online = self.cfg["location"], self.field.online_now(now)
         own = {p["hex"]: p for p in self.planes} if self.source in ("receiver", "demo") else {}
         for t in out["targets"]:   # those worth following into the sky over the house: heard there already, or on their way
@@ -564,6 +567,7 @@ class Board:
                 p = {**p, "signal": None, "messages": None}   # somebody else's receiver measured those
                 p["distance"], p["bearing"] = distance_nm(loc["lat"], loc["lon"], p["lat"], p["lon"]) / NM_PER_MI, bearing(loc["lat"], loc["lon"], p["lat"], p["lon"])
                 p = self.airports.tell(self.pictures.describe(self.lookup.describe(p)), self.mine)
+                p["expect"] = next((t.get("expect") for t in (self.state.get("field") or {}).get("departures", ()) if t["hex"] == p["hex"]), None)
         elif not p and was:   # it was never heard here, so the other views know nothing about it
             return False
         o["web"] = web or not p and was

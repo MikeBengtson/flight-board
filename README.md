@@ -56,7 +56,7 @@ When an aircraft reports an emergency (squawk 7700), it flashes red, an alert fi
 
 ![Atlanta's airport from above, with its runways, planes on final approach, and lists of arrivals and departures](guide/airport.jpg)
 
-See what is landing, leaving and waiting at one of your airports: runways in use, arrivals and departures, weather and announced delays. Your radio can't hear that far down, so this view adds positions from the internet. They are drawn as outlines, and planes that your own radio hears are filled. [More about the airport view](HELP.md#airport-view)
+See what is landing, leaving and waiting at one of your airports: runways in use, arrivals and departures, weather and announced delays. Your radio can't hear that far down, so this view adds positions from the internet. They are drawn as outlines, and planes that your own radio hears are filled. Departures that will probably come your way carry a mark such as **~6 min**: how long after takeoff your radio should hear them, judged from your own logbook. [More about the airport view](HELP.md#airport-view)
 
 ### Follow a flight
 
