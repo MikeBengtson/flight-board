@@ -210,7 +210,7 @@ The board reads readsb, tar1090, PiAware, ADSB.im and Ultrafeeder over your home
 ### Displays and phones
 
 - **Display:** any TV or monitor with HDMI, wide or upright.
-- **Phones and computers:** any current browser on the same home network.
+- **Phones and computers:** any current browser on the same home network, or [away from home](HELP.md#use-it-away-from-home) through Tailscale.
 
 ## Install
 

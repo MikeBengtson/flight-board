@@ -64,7 +64,7 @@ The [help guide](../HELP.md#the-admin-page) shows each tab with pictures.
 
 **Live board**, **Update location** and **Update the software** are at the top of every tab. One tap on the last one checks for a new version, downloads it, tests it and installs it. Update location finds you by address, town or ZIP code. What you type there is sent to OpenStreetMap.
 
-The page never asks for a password. Five wrong codes lock pairing for ten minutes. It works on your home network only, and the connection is not encrypted, so use it only on a network you trust.
+The page never asks for a password. Five wrong codes lock pairing for ten minutes. It works on your home network only (or [through Tailscale](../HELP.md#use-it-away-from-home), if you add it), and at home the connection is not encrypted, so use it only on a network you trust.
 
 A setting changed on the phone wins until you change the same line in `flight-board.txt`.
 

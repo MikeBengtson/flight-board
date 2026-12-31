@@ -54,7 +54,7 @@ Read `README.md` first. `BUILD.md` is the step-by-step guide for people who buil
 - `logbook/aircraft.sqlite` on the Pi is the owner's flight history. Never overwrite, delete or copy it into a kit. `logbook/airframes.sqlite` is a download and can be rebuilt.
 - The first-start setup in `card/` was run from start to finish, including its restart, in a 32-bit ARM container made from the card image. That did not cover the Pi's own hardware: the kernel, screen, dongle and network.
 - On the first start `card/setup.sh` starts the web page before it downloads anything. Keep it that way: until Pillow is installed, `--screen` runs the web page alone.
-- `at_home` in `board/__main__.py` refuses everyone outside the home network. Never open a port to the internet.
+- `at_home` in `board/__main__.py` refuses everyone outside the home network, except devices in the owner's own Tailscale network: the connection must come in on the number of `tailscale0`, because some providers use the same range. The owner asked for use away from home this way. Never open a port to the internet.
 - Ask before installing packages, changing boot settings or restarting the Pi.
 - `VERSION` numbers a release. Boards update themselves to the newest published one with `board/update.py`: download, fingerprint, tests, change over, watch, and go back if it fails. Keep `card/undo.sh` working from any older version.
 - Tests also run on boards in use, so they must never read `/boot/firmware/flight-board.txt`, `admin.json` or the network.

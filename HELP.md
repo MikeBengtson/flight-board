@@ -2,6 +2,7 @@
 
 - [The display](#the-display): [flight list](#each-flight), [radar and 3D airspace](#radar-and-3d-airspace), [map and terrain](#the-map-on-the-ground), [airport view](#airport-view), [following a flight](#follow-a-flight), [DVR](#dvr), [remote or keyboard](#remote-or-keyboard), [flight details](#flight-details), [stats](#stats), [your airports](#your-airports)
 - [The admin page](#the-admin-page): [remote, styles and memories](#display), [logbook](#logbook), [radio](#radio), [receiver](#receiver), [filed flight plans](#filed-flight-plans)
+- [Use it away from home](#use-it-away-from-home)
 - [Settings](#settings)
 - [Updates](#updates)
 - [Get a better signal](#get-a-better-signal)
@@ -498,6 +499,22 @@ This has not been tried with a real key yet.
 - **Open on another phone** has codes for the live view and the admin page.
 - **Sign in with SSH** has a code for a phone with an SSH app, and the command for a computer. It appears only if SSH is on and the Pi has a user account.
 
+## Use it away from home
+
+With [Tailscale](https://tailscale.com), your own phone and computer reach the live board and the admin page from anywhere. It makes a private, encrypted connection between your devices. No port is opened on your router, and nobody else can open the pages. You need a Tailscale account; for personal use it is free.
+
+1. On the Pi, over SSH, install Tailscale as its [guide for Linux](https://tailscale.com/docs/install/linux) says. Then type `sudo tailscale up --accept-dns=false` and open the link it shows to approve the Pi.
+2. Install the Tailscale app on your phone and sign in with the same account.
+3. Type `tailscale ip -4` on the Pi. It shows a number that starts with `100.`
+4. On the phone, open `http://NUMBER:8090` for the live board or `http://NUMBER:8090/admin` for the admin page.
+5. **Pair the phone at this new address before you leave home.** It counts as a new page, and the code shows only on the display.
+
+- The board's name in Tailscale works in place of the number, if MagicDNS is on in your Tailscale account.
+- The QR codes on the display keep the address for at home.
+- To let someone else look, share the Pi with their account in Tailscale. They can look at once, but steer only after pairing.
+- Lost your phone? Remove it in Tailscale's list of machines, then tap **Forget all paired phones** on the admin page.
+- Don't use Tailscale's **Funnel**: it would show the pages to the whole internet.
+
 ## Settings
 
 Most settings are on the admin page. All of these are in `flight-board.txt`:
@@ -590,7 +607,7 @@ Start with the message on the display, then the box at the top of the **Radio** 
 | The display is blank | Turn the display on before the Pi and check its HDMI input. Then restart the Pi |
 | Nothing about the flight board after 10 minutes, on a card made with the kit | The three items were copied after the first start, or into a folder. Write the card again |
 | `NAME.local` won't open | Check that the phone is on your home network, not mobile data or a guest network. If it still fails, use the number from your router's device list, such as `http://192.168.1.20:8090` |
-| The page won't open by number either | Check that `web_page` is `on`. The board only answers devices on the home network |
+| The page won't open by number either | Check that `web_page` is `on`. The board only answers devices on the home network and your own [Tailscale](#use-it-away-from-home) devices |
 | No QR codes on the display | `web_page` is off, or the Pi has no network |
 | "That code has expired" | Tap **Show a new code on the display** |
 | "Too many wrong codes" | Wait ten minutes |
@@ -679,7 +696,7 @@ This needs SSH, so it doesn't work with the ready-made image.
 
 ## Privacy and safety
 
-- **Home only.** The board answers only devices on your home network. Don't forward its port, or SSH, on your router.
-- **Not encrypted.** The pages use plain `http`, so use them only on a network you trust.
+- **Home only.** The board answers only devices on your home network and, if you set it up, in your own [Tailscale network](#use-it-away-from-home). Don't forward its port, or SSH, on your router.
+- **Not encrypted.** The pages use plain `http`, so use them only on a network you trust. Tailscale encrypts them on the way.
 - **What it sends out:** aircraft and flight numbers to look up routes and types, and the address you type in Update location. When somebody opens a flight, it asks airport-data.com for a photograph by the aircraft's ID, and FlightAware for the plan if you added a key. The map on the ground asks nobody. Terrain asks for the heights of a region some 80 miles wide or more. The airport view asks for the flights, weather, delays and map of the airport, not of your home. Your saved location stays on the Pi in normal use. Poster styles also download one weather file for all airports, which says nothing about your flights. Two things send it to free flight-tracking services: the antenna test, and `source` set to `online` or `auto` in `config.toml`, which is not the default.
 - **Automatic updates** run code from this project's repository. To decide for yourself, set `auto_update` to `off`.

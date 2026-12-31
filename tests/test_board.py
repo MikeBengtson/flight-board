@@ -568,6 +568,24 @@ class WebPage(unittest.TestCase):
                          ("192.168.1.20", ""), ("192.168.1.20", None)):
             self.assertFalse(at_home(ip, host), (ip, host))
 
+    def test_the_owners_tailscale_devices_are_answered_and_nobody_else_from_outside(self):
+        with mock.patch.object(program, "tailscale_number", lambda: "100.101.1.2"):
+            for host in ("100.101.1.2:8090", "flightpi:8090", "flightpi.tail1234.ts.net:8090"):
+                self.assertTrue(at_home("100.101.1.9", host, "100.101.1.2"), host)
+            for ip, host, here in (("100.101.1.9", "evil.example.com", "100.101.1.2"), ("100.101.1.9", "", "100.101.1.2"),
+                                   ("100.101.1.9", "100.101.1.3", "100.101.1.2"),       # another number
+                                   ("100.101.1.9", "flightpi", "100.70.0.1"),           # came in from the provider, not Tailscale
+                                   ("100.101.1.9", "flightpi", None),
+                                   ("8.8.8.8", "flightpi.tail1234.ts.net", "100.101.1.2"),
+                                   ("192.168.1.20", "flightpi.tail1234.ts.net", "192.168.1.9")):
+                self.assertFalse(at_home(ip, host, here), (ip, host, here))
+            self.assertTrue(at_home("192.168.1.20", "flightpi.local", "192.168.1.9"))   # at home as before
+        with mock.patch.object(program, "tailscale_number", lambda: None):
+            self.assertFalse(at_home("100.101.1.9", "flightpi", "100.101.1.2"))
+
+    def test_a_pi_without_tailscale_has_no_number(self):
+        self.assertIsNone(program.tailscale_number("nosuchcard0"))
+
     def test_the_page_and_its_data_are_served_and_others_refused(self):
         import threading
         import urllib.error

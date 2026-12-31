@@ -6,6 +6,8 @@ import logging
 import mimetypes
 import os
 import re
+import socket
+import struct
 import threading
 import time
 import tomllib
@@ -737,18 +739,36 @@ class Board:
 HOME = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16")]
 
 
-def at_home(client, host):
+TAILNET = ipaddress.ip_network("100.64.0.0/10")   # the numbers Tailscale gives to a person's own devices
+
+
+def tailscale_number(card="tailscale0"):
+    """This Pi's number in its owner's private Tailscale network, or None without one."""
+    try:
+        import fcntl
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            return socket.inet_ntoa(fcntl.ioctl(s.fileno(), 0x8915, struct.pack("256s", card.encode()))[20:24])   # SIOCGIFADDR
+    except (ImportError, OSError):
+        return None
+
+
+def at_home(client, host, here=None):
     """True for a device on the home network that asked for the Pi by its own name or number.
 
+    Also for one that came through the owner's own Tailscale network. Some internet providers use the same
+    numbers, so here, the number the device called, must be the one Tailscale gave this Pi.
     The name check stops a website from reading the page through someone's browser.
     """
-    if not any(ipaddress.ip_address(client) in n for n in HOME):
+    client, name = ipaddress.ip_address(client), (host or "").rsplit(":", 1)[0].lower()
+    away = client in TAILNET and here is not None and here == tailscale_number()
+    if not away and not any(client in n for n in HOME):
         return False
-    name = (host or "").rsplit(":", 1)[0].lower()
+    if away and name == here:
+        return True
     try:
-        return any(ipaddress.ip_address(name) in n for n in HOME)
+        return any(ipaddress.ip_address(name) in n for n in HOME) and not away
     except ValueError:
-        return bool(name) and ("." not in name or name.endswith(".local"))
+        return bool(name) and ("." not in name or name.endswith(".ts.net" if away else ".local"))
 
 
 def set_clock(cfg):
@@ -775,8 +795,11 @@ def handler(board):
     class Handler(BaseHTTPRequestHandler):
         timeout = 20   # a stalled phone must not hold a connection forever
 
+        def welcome(self):
+            return at_home(self.client_address[0], self.headers.get("Host"), self.connection.getsockname()[0])
+
         def do_GET(self):
-            if not at_home(self.client_address[0], self.headers.get("Host")):
+            if not self.welcome():
                 return self.reply(403, b"Only for the home network", "text/plain", "no-store")
             path = unquote(urlsplit(self.path).path)
             if path in ("/admin", "/admin/"):
@@ -864,7 +887,7 @@ def handler(board):
                 streams.remove(self)
 
         def do_POST(self):
-            if not at_home(self.client_address[0], self.headers.get("Host")) or not same_site(self.headers):
+            if not self.welcome() or not same_site(self.headers):
                 return self.answer(403, {"problem": "Only this page can make changes."})
             path = urlsplit(self.path).path
             try:
